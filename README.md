@@ -1,4 +1,4 @@
-# SmoreBase
+# SmoreBase.jl
 
 [![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://drbergman-lab.github.io/SmoreBase.jl/stable/)
 [![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://drbergman-lab.github.io/SmoreBase.jl/dev/)
@@ -11,7 +11,7 @@ Where it sits in the pipeline: **CM output and data → fit the SM (SmoreBase.jl
 
 ## Installation
 
-SmoreBase requires Julia 1.10 or later. It is registered in the [BergmanLabRegistry](https://github.com/drbergman-lab/BergmanLabRegistry), which you add once per Julia installation. In the Julia REPL, press `]` to reach the `pkg>` prompt, then run the lines below. The first line is needed only on a new Julia installation, which does not yet have Julia's General registry.
+SmoreBase.jl requires Julia 1.10 or later. It is registered in the [BergmanLabRegistry](https://github.com/drbergman-lab/BergmanLabRegistry), which you add once per Julia installation. In the Julia REPL, press `]` to reach the `pkg>` prompt, then run the lines below. The first line is needed only on a new Julia installation, which does not yet have Julia's General registry.
 
 ```
 pkg> registry add General

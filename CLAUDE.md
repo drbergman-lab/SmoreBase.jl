@@ -145,7 +145,7 @@ A feature is complete when **all** of the following are true:
 - ODE extension: `ext/SmoreBaseOrdinaryDiffEqExt.jl` — activated by `using OrdinaryDiffEq`
 - PCMM extension: `ext/SmoreBasePhysiCellModelManagerExt.jl` — adds `CMData(::AbstractTrial)` / `CMSample(::AbstractTrial)` methods; all PCMM-specific code stays in the extension (nothing in `src/`)
 - Plots extension: `ext/SmoreBasePlotsExt.jl` — activated by loading `RecipesBase` (or any Plots.jl backend)
-- No Makie extension: Makie users build figures directly from the result types (see `docs/src/plotting.md`). Do not reintroduce a Makie extension — see PRD.md (Plotting) for the rationale.
+- No Makie extension: Makie users build figures directly from the result types (see `docs/src/ext/plotting.md`). Do not reintroduce a Makie extension — see PRD.md (Plotting) for the rationale.
 - `SMFitPlot` struct lives in `src/plots/fit_recipe.jl` (main package, not an extension) so the Plots extension can dispatch on it
 - Run tests: `julia --project=. -e 'using Pkg; Pkg.test()'`
 
