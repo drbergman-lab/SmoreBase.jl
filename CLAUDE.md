@@ -9,6 +9,7 @@ Assistant professor working on computational modeling of cancer-immune interacti
 |----------|---------|
 | [README.md](README.md) | Project overview and **Roadmap** (what remains) |
 | [PRD.md](PRD.md) | Behavioral specification for every feature — acceptance criteria and edge cases |
+| [AGENTS.md](AGENTS.md) | Operational notes: exact commands (tests, docs build, doctests), entry points by file, invariants, documentation layout, sharp edges |
 
 Start any feature session by reading the relevant PRD entry and the Roadmap section of `README.md`.
 
