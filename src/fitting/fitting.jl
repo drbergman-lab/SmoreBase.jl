@@ -1,35 +1,79 @@
 """
-    fitSurrogate(problem, P0; executor, optimOptions) -> SMFitResult
+    fitSurrogate(problem::SMFitProblem; executor = :serial, optimOptions = (;)) -> SMFitResult
+    fitSurrogate(problem::SMFitProblem, P0; executor = :serial, optimOptions = (;)) -> SMFitResult
 
-Fit surrogate model parameters to CM summary statistics for each cm_param_set.
+Fit the surrogate model (SM) of `problem` to the complex model (CM) data, once per CM parameter
+set, and return the fitted SM parameters as an [`SMFitResult`](@ref).
 
-One independent bounded optimization is run per cm_param_set using `Fminbox(LBFGS())`
-(via `Optimization.jl` + `OptimizationOptimJL`).
+Each CM parameter set gets its own optimization: the loss, summed over the conditions, is
+minimized over the prior range of the SM parameters with `Fminbox(LBFGS())` from Optim.jl (called
+through Optimization.jl), with gradients from ForwardDiff.jl.
 
 # Arguments
-- `problem::SMFitProblem` — bundles the surrogate model, CM data, parameter prior, and loss function
-- `P0::AbstractMatrix` — initial parameter guesses `[n_cm_param_sets × n_sm_params]`
-- `P0::AbstractVector` — a single guess, broadcast to every cm_param_set's row
-- `P0` omitted — defaults to `median.(problem.prior.distributions)`, broadcast to every cm_param_set
+- `problem` — the [`SMFitProblem`](@ref): SM, CM data, prior and loss
+- `P0` — the starting values of the optimization:
+  - omitted — the median of each parameter's prior distribution, used for every CM parameter
+    set. For a prior given as a range this is the midpoint of the range
+  - an `AbstractVector` of length `n_sm_params` — one starting point, used for every CM
+    parameter set
+  - an `AbstractMatrix` `[n_cm_param_sets × n_sm_params]` — one starting point per CM parameter
+    set (row `i` for CM parameter set `i`). A wrong size throws an `ArgumentError`
 
 # Keyword arguments
-- `executor` — controls how cm_param_sets are fitted:
-  - `:serial` (default) — sequential `map`
-  - `:threads` — multithreaded via `ThreadsX.map` (requires `using ThreadsX`)
-  - `:distributed` — distributed via `Distributed.pmap` (requires `using Distributed`)
-  - Any callable `(f, itr) -> Vector` — custom executor
-- `optimOptions::NamedTuple` — forwarded to `Optimization.jl` `solve()` (default: `(;)`)
+- `executor` — how the fits of the CM parameter sets are run (default `:serial`):
+  - `:serial` — one after another, with `map`
+  - `:threads` — on several threads, with `ThreadsX.map`. Run `using ThreadsX` first, and start
+    Julia with more than one thread
+  - `:distributed` — on worker processes, with `Distributed.pmap`. Run `using Distributed` first,
+    add workers, and load SmoreBase.jl and your model code on them with `@everywhere`
+  - any function that behaves like `map`: it is called as `executor(f, 1:n_cm_param_sets)` and
+    must return the results of `f` in order
+  - any other symbol throws an `ArgumentError`
+- `optimOptions` — a `NamedTuple` of keyword arguments passed on to Optimization.jl's `solve`
+  (default `(;)`), for example `(; maxiters = 200)`
 
 # Returns
-`SMFitResult` with fitted parameters in `[lb, ub]` for each cm_param_set.
+An [`SMFitResult`](@ref). Row `i` of `parameters` holds the fitted SM parameters of CM parameter
+set `i`, within the prior range.
 
 # Example
-```julia
-prior   = ParameterPrior([0.0, 0.0], [2.0, 10.0]; names=["r", "K"])
-problem = SMFitProblem(sm, data, prior)
-P0      = [0.5 5.0]
-result  = fitSurrogate(problem, P0)
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = hcat(logistic(t, [0.4, 4.0], "c1"), logistic(t, [0.6, 4.0], "c1")),
+                     sd = fill(0.05, length(t), 2), times = t, cm_param_sets = 2);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> fit = fitSurrogate(problem);  # starting values: the prior medians
+
+julia> round.(fit.parameters; digits = 2)
+2×2 Matrix{Float64}:
+ 0.4  4.0
+ 0.6  4.0
+
+julia> fit.initial_parameters
+2×2 Matrix{Float64}:
+ 1.005  5.25
+ 1.005  5.25
+
+julia> fit = fitSurrogate(problem, [0.5, 5.0]; executor = map);  # one starting point, a map-like executor
+
+julia> round.(fit.parameters; digits = 2)
+2×2 Matrix{Float64}:
+ 0.4  4.0
+ 0.6  4.0
 ```
+
+!!! tierdev
+    The executor is resolved by `SmoreBase._resolveExecutor` in `src/fitting/parallel.jl`.
+    `:threads` and `:distributed` look the module up among the loaded modules at call time, so
+    neither ThreadsX.jl nor Distributed is a dependency of SmoreBase.jl. Each task returns
+    `(parameters, objective, converged, solution)` for one CM parameter set.
 """
 function fitSurrogate(
     problem::SMFitProblem,
@@ -64,17 +108,6 @@ function fitSurrogate(problem::SMFitProblem, P0::AbstractVector; kwargs...)
     return fitSurrogate(problem, P0_mat; kwargs...)
 end
 
-"""
-    fitSurrogate(problem; executor, optimOptions) -> SMFitResult
-
-`P0`-free form: defaults `P0` to the median of each parameter's prior distribution
-(`median.(problem.prior.distributions)`), broadcast to every cm_param_set.
-
-# Example
-```julia
-result = fitSurrogate(problem)   # P0 = median.(problem.prior.distributions)
-```
-"""
 function fitSurrogate(problem::SMFitProblem; kwargs...)
     P0 = median.(problem.prior.distributions)
     return fitSurrogate(problem, P0; kwargs...)

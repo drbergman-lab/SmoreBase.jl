@@ -1,18 +1,22 @@
 """
     AbstractCMSample
 
-Abstract type representing a set of CM parameter points at which SM UQ results are known.
+Abstract supertype of the containers that hold the complex model (CM) parameter sets the CM was
+run at: one row per CM parameter set, one column per CM parameter. Row `k` belongs to CM
+parameter set `k` of the data, and so to the `k`-th result of [`quantifyUncertainty`](@ref).
 
-Concrete subtypes encode the spatial structure of the points (regular grid, scattered, etc.)
-and drive dispatch in consumers such as SmoreGSA's CI-bound interpolation and SmoreFit's
-grid-aware posterior.
+The concrete subtypes record how the CM parameter sets are arranged: on a regular grid
+([`GridCMSample`](@ref)) or not ([`ScatteredCMSample`](@ref)). [`CMSample`](@ref) picks between
+the two. SmoreFit.jl and SmoreGSA.jl take a CM sample as an argument and dispatch on its type,
+for example to interpolate confidence interval (CI) ends between CM parameter sets.
 """
 abstract type AbstractCMSample end
 
 """
-    GridCMSample(params; names=nothing)
+    GridCMSample(params::AbstractMatrix; names = nothing)
 
-CM parameter points on a regular grid (rows = Cartesian product of per-dimension values).
+CM parameter sets on a regular grid: the rows of `params` are every combination of the values
+used for each CM parameter (their Cartesian product), in any order.
 
 # Arguments
 - `params` — `[n_cm_param_sets × n_cm_params]` matrix; rows must form the Cartesian product of
@@ -29,12 +33,19 @@ Throws `ArgumentError` if the rows are not consistent with a Cartesian product s
 `names` is supplied with the wrong length.
 
 # Example
-```julia
-# 1-D grid over a single CM parameter
-cm_sample = GridCMSample([1.0; 2.0; 3.0; 4.0; 5.0;;])
+```jldoctest
+julia> one_d = GridCMSample([1.0; 2.0; 3.0; 4.0; 5.0;;]);  # one CM parameter, five CM parameter sets
 
-# 2-D grid over two CM parameters (4 cm_param_sets), with names
-cm_sample = GridCMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2]; names = ["cm_r", "cm_K"])
+julia> one_d.names
+1-element Vector{String}:
+ "cm_1"
+
+julia> cm_sample = GridCMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2]; names = ["cm_r", "cm_K"]);
+
+julia> cm_sample.axes
+2-element Vector{Vector{Float64}}:
+ [1.0, 2.0]
+ [0.1, 0.2]
 ```
 """
 struct GridCMSample <: AbstractCMSample
@@ -62,9 +73,11 @@ function GridCMSample(params::AbstractMatrix; names::Union{Nothing,Vector{String
 end
 
 """
-    GridCMSample(axes::AbstractVector{<:Real}...; names=nothing)
+    GridCMSample(axes::AbstractVector{<:Real}...; names = nothing)
 
-Build a `GridCMSample` from the per-dimension values directly, one vector per CM parameter.
+Build a `GridCMSample` from the values used for each CM parameter, one vector per CM parameter.
+The rows of `params` are every combination of those values, with the first CM parameter varying
+fastest. Give the CM output in the same row order.
 
 # Arguments
 - `axes...` — one vector per CM parameter, holding the values used along that dimension; need
@@ -76,9 +89,15 @@ Throws `ArgumentError` if called with no axis vectors, if any vector has repeate
 `names` has the wrong length.
 
 # Example
-```julia
-# 2-D grid over two CM parameters (4 cm_param_sets), with names
-cm_sample = GridCMSample([1.0, 2.0], [0.1, 0.2]; names = ["cm_r", "cm_K"])
+```jldoctest
+julia> cm_sample = GridCMSample([1.0, 2.0], [0.1, 0.2]; names = ["cm_r", "cm_K"]);
+
+julia> cm_sample.params
+4×2 Matrix{Float64}:
+ 1.0  0.1
+ 2.0  0.1
+ 1.0  0.2
+ 2.0  0.2
 ```
 """
 function GridCMSample(axes::AbstractVector{<:Real}...; names::Union{Nothing,Vector{String}} = nothing)
@@ -101,19 +120,37 @@ function GridCMSample(axes::AbstractVector{<:Real}...; names::Union{Nothing,Vect
 end
 
 """
-    ScatteredCMSample(params; names=nothing)
+    ScatteredCMSample(params::AbstractMatrix; names = nothing)
 
-CM parameter points at arbitrary (non-grid) locations.
+CM parameter sets that do not lie on a regular grid, for example a Latin hypercube or a random
+sample of the CM parameter space.
+
+Interpolation of confidence interval (CI) ends between CM parameter sets is not implemented for
+this type: see [`AbstractCIInterpolator`](@ref).
 
 # Arguments
 - `params` — `[n_cm_param_sets × n_cm_params]` matrix
 - `names` — CM parameter names, one per column of `params`; defaults to auto-generated
   `"cm_1", "cm_2", ...` if not supplied
 
-# Note
-Interpolation support for scattered layouts is not yet implemented. When implementing,
-consider adding a `kdtree::KDTree` field (from `NearestNeighbors.jl`) built in the
-constructor to avoid rebuilding per call for local methods (IDW, local RBF with k-nearest).
+# Fields
+- `params` — the matrix, as `Matrix{Float64}`
+- `names` — the CM parameter names
+
+Throws `ArgumentError` if `names` is supplied with the wrong length.
+
+# Example
+```jldoctest
+julia> cm_sample = ScatteredCMSample([0.13 0.7; 0.42 0.2; 0.91 0.55]; names = ["cm_r", "cm_K"]);
+
+julia> size(cm_sample.params)
+(3, 2)
+```
+
+!!! tierdev
+    When interpolation for scattered layouts is implemented, consider a `kdtree::KDTree` field
+    (from NearestNeighbors.jl) built in the constructor, so that local methods (inverse distance
+    weighting, local RBF with k nearest neighbours) do not rebuild it per call.
 """
 struct ScatteredCMSample <: AbstractCMSample
     params :: Matrix{Float64}
@@ -135,20 +172,26 @@ function _cmSampleNames(names::Union{Nothing,Vector{String}}, n_cm_params::Int)
 end
 
 """
-    CMSample(params::AbstractMatrix; names=nothing) -> AbstractCMSample
+    CMSample(params::AbstractMatrix; names = nothing) -> AbstractCMSample
 
-Build a `GridCMSample` from `params` if its rows form a regular Cartesian-product grid,
-otherwise fall back to a `ScatteredCMSample`. This is the convenience factory consumers use
-to accept a raw `[n_cm_param_sets × n_cm_params]` matrix without committing to a layout up front.
+Build a [`GridCMSample`](@ref) from `params` if its rows form a regular grid (every combination
+of the values in each column), and a [`ScatteredCMSample`](@ref) otherwise. Use it to pass a
+`[n_cm_param_sets × n_cm_params]` matrix of CM parameter sets without choosing the type yourself.
 
-A fallback to `ScatteredCMSample` is reported via `@info`, since it usually indicates the
-caller expected a grid but the values do not line up (often floating-point inconsistency).
+`names` holds the CM parameter names, one per column; the default is `"cm_1", "cm_2", …`. A wrong
+length throws an `ArgumentError`.
+
+When the result is a `ScatteredCMSample`, an `@info` message says so, because a matrix meant as
+a grid often fails the check through floating-point differences between values that should be
+equal.
 
 # Example
-```julia
-CMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2])  # → GridCMSample (2×2 grid)
-CMSample([0.13 0.7; 0.42 0.2; 0.91 0.55])        # → ScatteredCMSample
+```jldoctest
+julia> CMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2]) isa GridCMSample  # a 2×2 grid
+true
 ```
+
+`CMSample([0.13 0.7; 0.42 0.2; 0.91 0.55])` returns a `ScatteredCMSample`.
 """
 function CMSample(params::AbstractMatrix; names::Union{Nothing,Vector{String}} = nothing)
     # Validate/normalize `names` up front so a names-length mistake throws cleanly here,
@@ -184,16 +227,23 @@ end
 """
     reshapeToGrid(g::GridCMSample, v::AbstractVector) -> Array
 
-Reshape a per-cm_param_set-row vector `v` (one value per row of `g.params`) onto the CM grid, an
-array of size `length.(g.axes)`. Entry positions follow `_gridIndices(g)`, so `v[k]` lands at
-the grid cell of cm_param_set row `k`.
+Arrange a vector `v` with one value per CM parameter set (one per row of `g.params`) on the CM
+grid: an array of size `length.(g.axes)`, in which `v[k]` sits at the grid position of row `k`.
+Index `i` along dimension `d` of the result belongs to the value `g.axes[d][i]` of CM parameter
+`d`, whatever the order of the rows.
 
-Only defined for `GridCMSample`; scattered layouts have no grid to reshape onto.
+`length(v)` must equal the number of CM parameter sets (`ArgumentError` otherwise). The function
+is defined only for a [`GridCMSample`](@ref); any other [`AbstractCMSample`](@ref) throws an
+error.
 
 # Example
-```julia
-g = GridCMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2])
-reshapeToGrid(g, [11, 12, 21, 22])   # → 2×2 Matrix
+```jldoctest
+julia> g = GridCMSample([1.0 0.1; 1.0 0.2; 2.0 0.1; 2.0 0.2]);
+
+julia> reshapeToGrid(g, [11, 12, 21, 22])
+2×2 Matrix{Int64}:
+ 11  12
+ 21  22
 ```
 """
 function reshapeToGrid(g::GridCMSample, v::AbstractVector)

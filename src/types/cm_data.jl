@@ -1,15 +1,30 @@
 """
     AbstractCMData
 
-Abstract base type for CM observation containers.
+Abstract supertype of the containers that hold complex model (CM) output for surrogate model
+(SM) fitting. [`CMData`](@ref) is the concrete type SmoreBase.jl provides; it stores a mean and a
+standard deviation (or a full covariance) per time, variable, condition and CM parameter set.
+
+Every function that takes CM output ([`SMFitProblem`](@ref), [`fitSurrogate`](@ref),
+[`quantifyUncertainty`](@ref)) accepts any subtype.
+
+!!! tierdev
+    A subtype must define `SmoreBase._sliceCmParamSet(data, i)` and
+    `SmoreBase.n_cm_param_sets(data)`, and may override `SmoreBase._conditions(data)` and
+    `SmoreBase._times(data)`. The full contract is on the "Custom CM data types" page of the
+    manual and in the [`AbstractCMDataSlice`](@ref) docstring.
 """
 abstract type AbstractCMData end
 
 """
     AbstractCMDataSlice <: AbstractCMData
 
-Abstract base type for a single-param-set view into an `AbstractCMData` container.
-A slice has no param-set axis; `n_cm_param_sets` is not defined on this type.
+Abstract supertype of the view of one CM parameter set inside an [`AbstractCMData`](@ref)
+container. A slice has no CM-parameter-set axis, so `n_cm_param_sets` is not defined on it.
+[`CMDataSlice`](@ref) is the concrete type used for [`CMData`](@ref).
+
+A slice is what a loss function receives: the `data_slice` argument of the function wrapped by a
+[`CustomLoss`](@ref) is an `AbstractCMDataSlice`.
 
 Custom `AbstractCMData` subtypes must implement:
 ```julia
@@ -36,28 +51,44 @@ _cov(slice::MySlice)  -> Union{Nothing,AbstractArray}  # required if using Gauss
 abstract type AbstractCMDataSlice <: AbstractCMData end
 
 """
-    CMData{T<:Real}
+    CMData(; μ, σ, Σ = nothing, times = nothing, variables = nothing, conditions = nothing,
+             cm_param_sets = nothing, dim_order = nothing) -> CMData
+    CMData(; mean, sd, cov = nothing, kwargs...) -> CMData
 
-Structured container for summary statistics from CM simulation runs used to train a surrogate model.
+Container for the summary statistics of complex model (CM) runs that a surrogate model (SM) is
+fitted to: a mean and a standard deviation (or a full covariance) per time, variable, condition
+and CM parameter set.
 
-Arrays are stored in canonical 4-D layout: `[n_times, n_variables, n_conditions, n_cm_param_sets]`.
+Arrays are stored in a canonical 4-D layout, `[n_times, n_variables, n_conditions,
+n_cm_param_sets]`. One CM parameter set under one condition gives an `[n_times × n_variables]`
+matrix; conditions and CM parameter sets are the two outer axes. The constructor accepts
+lower-dimensional arrays and arrays in another axis order and brings them to this layout.
 
-The axis order reflects the natural data hierarchy: a single CM run at one parameter set and
-one condition produces a `[n_times × n_variables]` matrix; conditions and parameter sets are
-the outer two axes.
+Returns a `CMData{T}` with `T = float(eltype(μ))`.
 
 # Fields
 - `μ` — mean observations `[n_times, n_variables, n_conditions, n_cm_param_sets]`
 - `σ` — pointwise noise level treated as a known standard deviation in the likelihood (same shape as `μ`);
   the caller controls the convention — pass the sample standard deviation `σ_rep` for a fixed noise
   floor, or the standard error `σ_rep/√R` if the likelihood should tighten with replicate count `R`
-- `Σ` — optional full covariance `[n_variables, n_variables, n_times, n_conditions, n_cm_param_sets]` (`nothing` → independent)
+- `Σ` — optional full covariance between variables,
+  `[n_variables, n_variables, n_times, n_conditions, n_cm_param_sets]`; `nothing` (the default)
+  means the variables are independent. When `Σ` is given, [`GaussianNLL`](@ref) uses it and does
+  not read `σ`
 - `times` — time grid (`nothing` when the time axis is absent)
-- `variable_labels` — names of observable output variables
-- `condition_labels` — labels for experimental conditions
-- `cm_param_set_labels` — labels for CM parameter vectors
+- `variable_labels` — names of the output variables
+- `condition_labels` — labels of the experimental conditions; the SM receives one of these
+  strings as its `condition` argument
+- `cm_param_set_labels` — labels of the CM parameter sets
 
-# Keyword constructor
+# Keyword arguments
+- `μ` or `mean` — the means (required). Giving both spellings throws an `ArgumentError`.
+- `σ` or `sd` — the standard deviations (required), same shape as the means.
+- `Σ` or `cov` — the covariance (default `nothing`). It must already be 5-D in the layout above;
+  only its shape is checked.
+- `times`, `variables`, `conditions`, `cm_param_sets` — the four axes (default `nothing` each);
+  see below.
+- `dim_order` — which axis each array dimension holds (default `nothing`: matched by size).
 
 All four axes are controlled by kwargs that each accept:
 - `nothing` (default) — axis is absent from the lower-D input; size is 1
@@ -78,29 +109,41 @@ and permuted into canonical order.
 Both Unicode (`μ`, `σ`, `Σ`) and ASCII (`mean`, `sd`, `cov`) aliases are accepted.
 Supplying both forms for the same field throws `ArgumentError`.
 
+Axes given as an `Int` or left out get the labels `"y1", "y2", …` (variables), `"c1", "c2", …`
+(conditions) and `"ps1", "ps2", …` (CM parameter sets).
+
 # Examples
-```julia
-t = collect(0.0:1.0:5.0)
+```jldoctest
+julia> t = collect(0.0:1.0:5.0);
 
-# 1-D: single variable, condition, param-set
-data = CMData(mean = rand(6), sd = 0.1 .* ones(6), times = t)
+julia> data = CMData(mean = zeros(6), sd = fill(0.1, 6), times = t);  # one variable, condition, CM parameter set
 
-# 2-D [n_times × n_variables]: two outputs
-data = CMData(μ = rand(6, 2), σ = 0.1 .* ones(6, 2), times = t,
-              variables = ["tumor", "immune"])
+julia> size(data.μ)
+(6, 1, 1, 1)
 
-# 2-D [n_times × n_conditions]: auto-matched even in non-canonical order
-data = CMData(μ = rand(3, 6), σ = 0.1 .* ones(3, 6),
-              times = t, conditions = 3)
+julia> data = CMData(μ = zeros(6, 2), σ = fill(0.1, 6, 2), times = t,
+                     variables = ["tumor", "immune"]);  # [n_times × n_variables]
 
-# 2-D with repeated sizes: dim_order required to resolve ambiguity
-data = CMData(μ = rand(6, 6), σ = 0.1 .* ones(6, 6),
-              times = t, conditions = 6,
-              dim_order = [:times, :conditions])
+julia> data.variable_labels, data.condition_labels, data.cm_param_set_labels
+(["tumor", "immune"], ["c1"], ["ps1"])
 
-# No time axis: endpoint data [n_variables × n_conditions]
-data = CMData(μ = rand(2, 3), σ = 0.1 .* ones(2, 3),
-              variables = ["tumor", "immune"], conditions = 3)
+julia> data = CMData(μ = zeros(3, 6), σ = fill(0.1, 3, 6),
+                     times = t, conditions = 3);  # [n_conditions × n_times], matched by size
+
+julia> size(data.μ)
+(6, 1, 3, 1)
+
+julia> data = CMData(μ = zeros(6, 6), σ = fill(0.1, 6, 6), times = t, cm_param_sets = 6,
+                     dim_order = [:times, :cm_param_sets]);  # equal sizes: dim_order is required
+
+julia> n_cm_param_sets(data)
+6
+
+julia> data = CMData(μ = zeros(2, 3), σ = fill(0.1, 2, 3),
+                     variables = ["tumor", "immune"], conditions = 3);  # no time axis
+
+julia> data.times === nothing
+true
 ```
 """
 struct CMData{T<:Real} <: AbstractCMData
@@ -309,6 +352,89 @@ end
 n_conditions(d::AbstractCMData) = length(_conditions(d))
 
 """
+    n_times(data::AbstractCMData) -> Int
+
+Number of time points in `data`. It is 1 when the data have no time axis.
+
+Works on a [`CMData`](@ref), a [`CMDataSlice`](@ref), and any [`AbstractCMData`](@ref) subtype.
+
+# Example
+```jldoctest
+julia> data = CMData(mean = zeros(6, 2), sd = ones(6, 2), times = collect(0.0:5.0), variables = 2);
+
+julia> n_times(data)
+6
+```
+
+!!! tierdev
+    The fallback for a custom [`AbstractCMData`](@ref) subtype is `length(SmoreBase._times(data))`,
+    or 1 when `_times` returns `nothing`. Define `_times`, not `n_times`.
+"""
+n_times
+
+"""
+    n_variables(data) -> Int
+
+Number of output variables in `data`, a [`CMData`](@ref) or a [`CMDataSlice`](@ref).
+
+# Example
+```jldoctest
+julia> data = CMData(mean = zeros(6, 2), sd = ones(6, 2), times = collect(0.0:5.0), variables = 2);
+
+julia> n_variables(data)
+2
+```
+
+!!! tierdev
+    There is no fallback for a custom [`AbstractCMData`](@ref) subtype, and fitting does not call
+    this function. Define it on a custom type only for your own use.
+"""
+n_variables
+
+"""
+    n_conditions(data::AbstractCMData) -> Int
+
+Number of experimental conditions in `data`.
+
+Works on a [`CMData`](@ref), a [`CMDataSlice`](@ref), and any [`AbstractCMData`](@ref) subtype.
+
+# Example
+```jldoctest
+julia> data = CMData(mean = zeros(6, 3), sd = ones(6, 3), times = collect(0.0:5.0),
+                     conditions = ["control", "low", "high"]);
+
+julia> n_conditions(data)
+3
+```
+
+!!! tierdev
+    The fallback for a custom [`AbstractCMData`](@ref) subtype is
+    `length(SmoreBase._conditions(data))`. Define `_conditions`, not `n_conditions`.
+"""
+n_conditions
+
+"""
+    n_cm_param_sets(data) -> Int
+
+Number of CM parameter sets in `data`. [`fitSurrogate`](@ref) runs one fit per CM parameter set.
+
+Defined for [`CMData`](@ref). It is not defined for a slice ([`AbstractCMDataSlice`](@ref)), which
+holds exactly one CM parameter set.
+
+# Example
+```jldoctest
+julia> data = CMData(mean = zeros(6, 4), sd = ones(6, 4), times = collect(0.0:5.0), cm_param_sets = 4);
+
+julia> n_cm_param_sets(data)
+4
+```
+
+!!! tierdev
+    A custom [`AbstractCMData`](@ref) subtype must define this method; there is no fallback.
+"""
+n_cm_param_sets
+
+"""
     _times(d::AbstractCMData) -> Union{Nothing, Vector}
 
 Return the time grid for `d`, or `nothing` if the time axis is absent.
@@ -359,12 +485,15 @@ _cmParamSetLabels(d::CMData)        = d.cm_param_set_labels
 # ── CMDataSlice ───────────────────────────────────────────────────────────────
 
 """
-    CMDataSlice{T<:Real, M, S, C} <: AbstractCMDataSlice
+    CMDataSlice(μ, σ, Σ, times, variable_labels, condition_labels, cm_param_set_label)
+    CMDataSlice{T}(μ, σ, Σ, times, variable_labels, condition_labels, cm_param_set_label)
 
-A zero-copy view into a single param-set of a `CMData` container. Fields `μ`, `σ`,
-and (optionally) `Σ` are `SubArray` views into the parent arrays — no data is copied.
+The data of one CM parameter set of a [`CMData`](@ref), as views into the parent arrays: no data
+are copied. This is the `data_slice` that the function wrapped by a [`CustomLoss`](@ref) receives.
 
-Created by `_sliceCmParamSet(data::CMData, pi)`.
+SmoreBase.jl creates slices itself during fitting, with the internal
+`SmoreBase._sliceCmParamSet(data::CMData, i)`. Construct one directly only when you implement
+that function for your own [`AbstractCMData`](@ref) subtype.
 
 The array types are type parameters (`M`, `S`, `C`), so field access is type-stable and
 `_computeLoss` does not dispatch at run time. They are inferred by the positional constructor
@@ -378,7 +507,20 @@ The array types are type parameters (`M`, `S`, `C`), so field access is type-sta
 - `Σ` — optional full-covariance view `[n_variables, n_variables, n_times, n_conditions]`, or `nothing`
 - `times` — shared reference to the parent time grid, or `nothing`
 - `variable_labels`, `condition_labels` — shared references to parent label vectors, or `nothing`
-- `cm_param_set_label` — label string for this param-set, or `nothing`
+- `cm_param_set_label` — label string for this CM parameter set, or `nothing`
+
+# Example
+```jldoctest
+julia> data = CMData(mean = zeros(6, 3), sd = ones(6, 3), times = collect(0.0:5.0), cm_param_sets = 3);
+
+julia> slice = SmoreBase._sliceCmParamSet(data, 2);
+
+julia> size(slice.μ), slice.cm_param_set_label
+((6, 1, 1), "ps2")
+
+julia> n_times(slice), n_variables(slice), n_conditions(slice)
+(6, 1, 1)
+```
 """
 struct CMDataSlice{
     T<:Real,

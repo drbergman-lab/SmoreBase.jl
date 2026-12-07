@@ -1,48 +1,82 @@
 """
-    quantifyUncertainty(method, problem, fitResult; executor) -> Vector{ProfileLikelihoodResult}
+    quantifyUncertainty(method, problem, fitResult; executor = :serial) -> Vector{ProfileLikelihoodResult}
     quantifyUncertainty(method, problem, fitResult, cm_param_set_index::Integer) -> ProfileLikelihoodResult
-    quantifyUncertainty(method, problem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor) -> Vector{ProfileLikelihoodResult}
+    quantifyUncertainty(method, problem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> Vector{ProfileLikelihoodResult}
 
-Quantify uncertainty in fitted surrogate-model parameters.
+Quantify the uncertainty of the fitted surrogate model (SM) parameters, for all CM parameter
+sets, for one, or for a chosen subset. With `method = ProfileLikelihood()` the result holds a
+profile likelihood and a confidence interval (CI) for every SM parameter.
 
-This is the second stage of the pipeline (`fitSurrogate` → `quantifyUncertainty` →
-`sampleSMPredictions`). The UQ algorithm is selected by `method::AbstractUQMethod`. To add a
-new method, define `MyMethod <: AbstractUQMethod` and a `quantifyUncertainty(::MyMethod,
-::SMFitProblem, ::SMFitResult, ...)` method.
+This is the step after [`fitSurrogate`](@ref). Its results go to
+[`sampleSMPredictions`](@ref), and to SmoreFit.jl and SmoreGSA.jl.
 
-Three methods, each with a fixed return type (no runtime branching on argument value within a
-single method):
-- No 4th argument: profiles **all** cm_param_sets in `problem.data`, row-aligned, and always
-  returns a `Vector` (even when there is only one cm_param_set) — the default entry point for
-  workflows with more than one cm_param_set (SmoreGSA, SmoreFit).
-- `cm_param_set_index::Integer`: profiles one cm_param_set, returning a bare `ProfileLikelihoodResult`
-  — opt in explicitly when you only want a single result.
-- `cm_param_set_indices::AbstractVector{<:Integer}`: profiles an explicit subset/order of
-  cm_param_sets; the no-argument form delegates here with `1:n_cm_param_sets(problem.data)`.
+The three forms differ in which CM parameter sets they treat and in what they return:
+- no index — every CM parameter set of `problem.data`. Returns a `Vector` with one
+  [`ProfileLikelihoodResult`](@ref) per CM parameter set, in the order of the data, also when
+  there is only one CM parameter set
+- `cm_param_set_index::Integer` — one CM parameter set. Returns a single
+  `ProfileLikelihoodResult`, not a vector
+- `cm_param_set_indices::AbstractVector{<:Integer}` — the listed CM parameter sets, in the
+  listed order. Returns a `Vector`
 
-The `ProfileLikelihood` method computes profile likelihood UQ via Wilks' theorem.
+How the profile values are laid out, how a CI end is found, what an open CI side is, and the
+`bounds` option are described under [`ProfileLikelihood`](@ref).
 
 # Arguments
-- `method::AbstractUQMethod` — UQ algorithm (e.g. `ProfileLikelihood()`)
-- `problem::SMFitProblem` — the fitting problem (model, data, prior, loss)
-- `fitResult::SMFitResult` — fitted parameters from `fitSurrogate`; if omitted, computed
-  internally via `fitSurrogate(problem; executor)` (default `P0` = prior medians) and embedded
-  in the returned result(s)' `fit_result` field
+- `method` — the method and its settings, an [`AbstractUQMethod`](@ref) such as
+  `ProfileLikelihood()`
+- `problem` — the [`SMFitProblem`](@ref) (SM, CM data, prior, loss)
+- `fitResult` — the [`SMFitResult`](@ref) from `fitSurrogate`. It may be left out (see the
+  `fitResult`-free forms): the fit is then run first, from the prior medians, and stored in the
+  `fit_result` field of each result
 
 # Keyword arguments
-- `executor` — controls how cm_param_sets are profiled (same semantics as `fitSurrogate`):
-  `:serial` (default), `:threads`, `:distributed`, or any callable `(f, itr) -> Vector`.
-  Not accepted by the single-`cm_param_set_index` method (with or without `fitResult`). When
-  `fitResult` is omitted, `executor` also controls the internal `fitSurrogate` call — for the
-  all-cm_param_sets and explicit-subset forms only; the single-index fitResult-free form always
-  fits with the default `:serial` executor.
+- `executor` — how the CM parameter sets are profiled: `:serial` (default), `:threads`,
+  `:distributed`, or any function that behaves like `map`, exactly as for
+  [`fitSurrogate`](@ref). The forms that take a single `cm_param_set_index` do not accept it
+
+The data must have a time axis: the result stores the data's time grid, and a
+[`CMData`](@ref) built without `times` cannot be profiled.
 
 # Example
-```julia
-uq_all = quantifyUncertainty(ProfileLikelihood(), problem, result)        # all cm_param_sets
-uq_one = quantifyUncertainty(ProfileLikelihood(), problem, result, 1)     # just the first
-uq_fit = quantifyUncertainty(ProfileLikelihood(), problem)                # fits internally
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = hcat(logistic(t, [0.4, 4.0], "c1"), logistic(t, [0.6, 4.0], "c1")),
+                     sd = fill(0.05, length(t), 2), times = t, cm_param_sets = 2);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> fit = fitSurrogate(problem);
+
+julia> uq_all = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, fit);  # every CM parameter set
+
+julia> length(uq_all)
+2
+
+julia> uq_one = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, fit, 2);  # just the second
+
+julia> [curve.parameter_name for curve in uq_one.profiles]
+2-element Vector{String}:
+ "r"
+ "K"
+
+julia> curve = uq_one.profiles[1];
+
+julia> curve.ci_lower < 0.6 < curve.ci_upper   # both sides bounded
+true
 ```
+
+!!! tierdev
+    To add a method, define `MyMethod <: AbstractUQMethod` and
+    `quantifyUncertainty(::MyMethod, ::SMFitProblem, ::SMFitResult, ...)` methods returning a
+    subtype of [`SMUQResult`](@ref). Each existing method has one fixed return type; the no-index
+    form calls the vector form with `1:n_cm_param_sets(problem.data)`, which maps the
+    single-index form over the indices with the resolved executor.
 """
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem, fitResult::SMFitResult;
                               executor = :serial)
@@ -58,18 +92,35 @@ function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem, f
 end
 
 """
-    quantifyUncertainty(method, problem::SMFitProblem; executor) -> Vector{ProfileLikelihoodResult}
+    quantifyUncertainty(method, problem::SMFitProblem; executor = :serial) -> Vector{ProfileLikelihoodResult}
     quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_index::Integer) -> ProfileLikelihoodResult
-    quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor) -> Vector{ProfileLikelihoodResult}
+    quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> Vector{ProfileLikelihoodResult}
 
-`fitResult`-free forms: fit `problem` first via `fitSurrogate(problem; executor)` (default `P0`
-= prior medians), then profile the resulting MLE. The fitted `SMFitResult` is not discarded — it
-is embedded in each returned `ProfileLikelihoodResult.fit_result`.
+`fitResult`-free forms: fit `problem` first with [`fitSurrogate`](@ref), starting from the prior
+medians, then profile around the fitted values. The fit is kept: it is the `fit_result` field of
+each returned [`ProfileLikelihoodResult`](@ref).
+
+The `executor` keyword applies to the fit as well as to the profiling. The single-index form
+takes no `executor` and fits serially. In every form the fit covers all CM parameter sets of the
+data, whichever of them are then profiled.
 
 # Example
-```julia
-uq_all = quantifyUncertainty(ProfileLikelihood(), problem)        # fits internally, all cm_param_sets
-uq_one = quantifyUncertainty(ProfileLikelihood(), problem, 1)     # fits internally, just the first
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);  # fits, then profiles
+
+julia> round.(uq.fit_result.parameters; digits = 2)
+1×2 Matrix{Float64}:
+ 0.6  4.0
 ```
 """
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem; executor = :serial)

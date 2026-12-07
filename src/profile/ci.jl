@@ -4,9 +4,10 @@ const degenerate_ci_warnings = Ref(true)
 """
     setDegenerateCIWarnings(enabled::Bool) -> Bool
 
-Turn the warnings for degenerate profile-likelihood CIs on or off globally, and return the
-previous setting. These warnings are emitted every time `quantifyUncertainty` computes a
-CI with a `NaN` bound or zero width (`ci_lower == ci_upper`), and are on by default.
+Turn the warnings for degenerate profile-likelihood confidence intervals (CIs) on or off for
+the whole session, and return the previous setting. [`quantifyUncertainty`](@ref) emits such a
+warning every time it computes a CI with a `NaN` end or with zero width
+(`ci_lower == ci_upper`). The warnings are on by default.
 
 # Arguments
 - `enabled` — `true` to emit the warnings, `false` to silence them.
@@ -15,12 +16,22 @@ CI with a `NaN` bound or zero width (`ci_lower == ci_upper`), and are on by defa
 The previous setting, so it can be restored.
 
 # Example
+```jldoctest
+julia> previous = setDegenerateCIWarnings(false)   # silence the warnings
+true
+
+julia> setDegenerateCIWarnings(previous)           # restore; returns the setting just replaced
+false
+```
+
+To silence the warnings for one call only:
+
 ```julia
-prev = setDegenerateCIWarnings(false)
+previous = setDegenerateCIWarnings(false)
 try
     uq = quantifyUncertainty(ProfileLikelihood(), problem)
 finally
-    setDegenerateCIWarnings(prev)
+    setDegenerateCIWarnings(previous)
 end
 ```
 """

@@ -70,25 +70,53 @@ function _sampleFromProfiles(
 end
 
 """
-    sampleSMParameters(uqResult::SMUQResult; nSamples, rng) -> Matrix
+    sampleSMParameters(uqResult::SMUQResult; nSamples = 100, rng = Random.default_rng()) -> Matrix
 
-Draw SM-parameter vectors from the distribution encoded in `uqResult`, returned as
-`[n_sm_params × nSamples]`.
+Draw surrogate model (SM) parameter vectors from an uncertainty quantification result. Returns
+a matrix `[n_sm_params × nSamples]`, one column per draw.
 
-This is the extension point for custom UQ methods: to make a new
-`MyResult <: SMUQResult` flow through [`sampleSMPredictions`](@ref), add a method
-
-    SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng) = ...
-
-# Method — `ProfileLikelihoodResult`
-Each parameter is sampled independently from its marginal profile-LL distribution via
-piecewise-linear inverse-CDF sampling. This is a product-measure approximation: marginal
-LL shapes are respected, but correlations between parameters are ignored. Low-discrepancy
-Sobol points with a Cranley-Patterson shift drive the inverse CDF.
+For a [`ProfileLikelihoodResult`](@ref), each SM parameter is drawn independently of the others
+from its own profile: the density is proportional to `exp(log-likelihood)` at the profile
+values, joined by straight lines, over the whole profiled range. Draws are therefore not
+confined to the confidence interval (CI), and correlations between SM parameters are not
+reproduced. The draws come from a Sobol sequence with a random shift, so they cover the range
+more evenly than independent random numbers would.
 
 # Keyword arguments
-- `nSamples::Int` — number of parameter vectors to draw (default: 100)
-- `rng` — random number generator (default: `Random.default_rng()`)
+- `nSamples::Int` — number of parameter vectors to draw (default 100)
+- `rng` — random number generator for the shift (default `Random.default_rng()`); pass a seeded
+  generator for reproducible draws
+
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);
+
+julia> draws = sampleSMParameters(uq; nSamples = 64);
+
+julia> size(draws)
+(2, 64)
+
+julia> all(0.01 .<= draws[1, :] .<= 2.0)   # r stays within the profiled range
+true
+```
+
+!!! tierdev
+    This function is the hook for a custom UQ method: for `MyResult <: SMUQResult`, define
+    `SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng)` and
+    [`sampleSMPredictions`](@ref) works with it. Without a method, the call throws an
+    `ArgumentError`. The profile sampler is `_sampleFromProfiles` in `src/sampling.jl`
+    (piecewise-linear inverse CDF from a trapezoid rule, driven by Sobol points with a
+    Cranley-Patterson shift).
 """
 function sampleSMParameters(
     uq::SMUQResult;
@@ -119,24 +147,39 @@ function _predictionTimes(uqResult::SMUQResult)
 end
 
 """
-    sampleSMParametersInBounds(lb, ub; nSamples, rng) -> Matrix
+    sampleSMParametersInBounds(lb, ub; nSamples = 100, rng = Random.default_rng()) -> Matrix
 
-Draw `nSamples` SM-parameter vectors uniformly within the box `[lb, ub]`, returned as
-`[n_sm_params × nSamples]`.
+Draw `nSamples` surrogate model (SM) parameter vectors uniformly within the box whose lower
+ends are `lb` and upper ends are `ub`. Returns a matrix `[n_sm_params × nSamples]`, one column
+per draw.
 
-This is the uninformative special case of [`sampleSMParameters`](@ref): a flat profile over
-the box yields uniform marginals, for which the inverse-CDF draw reduces in closed form to
-the affine map `lb + u·(ub − lb)`. So this samples directly from the bounds — sharing the
-Sobol + Cranley-Patterson point generation with the profile sampler but constructing no
-intermediate curve objects, keeping it allocation-light on hot paths. The result is
-bit-identical to routing flat curves through the profile sampler (asserted in the tests).
+Use it to sample within a box of confidence interval (CI) ends, for example ends interpolated
+between CM parameter sets; SmoreGSA.jl does this. The draws come from the same shifted Sobol
+sequence as [`sampleSMParameters`](@ref).
 
-Intended for callers (e.g. SmoreGSA) that need uniform SM-parameter samples within an
-interpolated CI box without reaching into SmoreBase internals.
+`lb` and `ub` must have the same length, every `lb[i]` must be at most `ub[i]`, and `nSamples`
+must be at least 1; otherwise an `ArgumentError` is thrown.
 
 # Keyword arguments
-- `nSamples::Int` — number of parameter vectors to draw (default: 100)
-- `rng` — random number generator (default: `Random.default_rng()`)
+- `nSamples::Int` — number of parameter vectors to draw (default 100)
+- `rng` — random number generator for the shift (default `Random.default_rng()`)
+
+# Example
+```jldoctest
+julia> draws = sampleSMParametersInBounds([0.3, 3.0], [0.9, 5.0]; nSamples = 8);
+
+julia> size(draws)
+(2, 8)
+
+julia> all(0.3 .<= draws[1, :] .<= 0.9) && all(3.0 .<= draws[2, :] .<= 5.0)
+true
+```
+
+!!! tierdev
+    This is the flat-profile case of `sampleSMParameters` in closed form, `lb + u·(ub − lb)`:
+    it shares `_sobolUnit` with the profile sampler, uses the random number generator in the same
+    way, and builds no curve objects. The tests assert that the result is bit-identical to
+    sending flat profiles through the profile sampler.
 """
 function sampleSMParametersInBounds(
     lb::AbstractVector,
@@ -154,36 +197,56 @@ function sampleSMParametersInBounds(
 end
 
 """
-    sampleSMPredictions(problem, uqResult; nSamples, rng) -> SampledPredictions
+    sampleSMPredictions(problem, uqResult; nSamples = 100, rng = Random.default_rng()) -> SampledPredictions
 
-Sample SM predictions by drawing parameter vectors from the distribution encoded in
-`uqResult` and evaluating the SM at each draw.
+Propagate the uncertainty of the surrogate model (SM) parameters to the SM's predictions: draw
+`nSamples` SM parameter vectors from `uqResult` with [`sampleSMParameters`](@ref) and evaluate
+the SM at each of them.
 
-Accepts any `uqResult::SMUQResult`. The parameter draws are delegated to
-[`sampleSMParameters`](@ref), which dispatches on the concrete result type, so this
-function works unchanged for any UQ method that implements that hook. For
-`ProfileLikelihoodResult`, each parameter is sampled independently from its marginal
-profile-LL distribution via piecewise-linear inverse-CDF sampling (a product-measure
-approximation — marginal LL shapes are respected, correlations are ignored).
+The SM is evaluated on the time grid stored in `uqResult`, under the first condition of the
+data only.
 
 # Arguments
-- `problem::SMFitProblem` — bundles the surrogate model and data (conditions derived from data)
-- `uqResult::SMUQResult` — UQ result from `quantifyUncertainty`
+- `problem::SMFitProblem` — the problem the result belongs to (its SM and data are used)
+- `uqResult::SMUQResult` — one result of [`quantifyUncertainty`](@ref), that is, the result of
+  one CM parameter set (an element of the vector that the no-index form returns)
 
 # Keyword arguments
-- `nSamples::Int` — number of parameter samples (default: 100)
-- `rng` — random number generator (default: `Random.default_rng()`)
+- `nSamples::Int` — number of parameter vectors to draw (default 100, at least 1)
+- `rng` — random number generator (default `Random.default_rng()`)
 
 # Returns
-`SampledPredictions` with:
+A [`SampledPredictions`](@ref) with:
 - `parameters` — `[n_sm_params × nSamples]`
-- `predictions` — `[n_times × n_outputs × nSamples]`
+- `predictions` — `[n_times × n_variables × nSamples]`
 - `times` — the time grid used for evaluation (from the UQ result)
 
 # Example
-```julia
-samples = sampleSMPredictions(problem, uq_result; nSamples=200)
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);
+
+julia> samples = sampleSMPredictions(problem, uq; nSamples = 200);
+
+julia> size(samples.parameters), size(samples.predictions)
+((2, 200), (11, 1, 200))
+
+julia> samples.times == t
+true
 ```
+
+!!! tierdev
+    Any `SMUQResult` subtype works if it has a `sampleSMParameters` method and either a `times`
+    field or a method of the internal `SmoreBase._predictionTimes`.
 """
 function sampleSMPredictions(
     problem::SMFitProblem,
