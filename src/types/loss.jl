@@ -7,6 +7,12 @@ one condition; the objective of a fit is the sum over conditions.
 
 SmoreBase.jl provides [`GaussianNLL`](@ref) (the default) and [`CustomLoss`](@ref), which wraps
 a function you supply.
+
+# Example
+```jldoctest
+julia> GaussianNLL() isa AbstractLoss
+true
+```
 """
 abstract type AbstractLoss end
 

@@ -8,6 +8,12 @@ solved with OrdinaryDiffEq.jl) and [`CustomSurrogateModel`](@ref) (any function)
 An SM maps a time grid, an SM parameter vector and a condition label to a prediction matrix
 `[n_times × n_variables]`.
 
+# Example
+```jldoctest
+julia> CustomSurrogateModel(fn = (t, p, condition) -> reshape(p[1] .* t, :, 1)) isa AbstractSurrogateModel
+true
+```
+
 !!! tierdev
     A subtype needs one method, `SmoreBase._evaluate(sm, t, p, condition) -> Matrix`, with rows
     for the times in `t` and columns for the output variables. Without it, fitting throws

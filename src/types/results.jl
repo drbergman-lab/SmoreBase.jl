@@ -5,6 +5,12 @@ Abstract supertype of the results of [`quantifyUncertainty`](@ref).
 [`ProfileLikelihoodResult`](@ref) is the concrete type that [`ProfileLikelihood`](@ref) gives.
 [`sampleSMParameters`](@ref) and [`sampleSMPredictions`](@ref) accept any subtype for which a
 `sampleSMParameters` method exists.
+
+# Example
+```jldoctest
+julia> ProfileLikelihoodResult <: SMUQResult
+true
+```
 """
 abstract type SMUQResult end
 
@@ -128,6 +134,32 @@ What [`quantifyUncertainty`](@ref) returns for one CM parameter set with the
 - `method` — the `ProfileLikelihood` settings that produced these profiles (`n_points`,
   `confidence_level`, `bounds`), as passed to `quantifyUncertainty`; required, so a result
   built by hand must supply the settings too
+
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> result = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);
+
+julia> result isa ProfileLikelihoodResult
+true
+
+julia> [curve.parameter_name for curve in result.profiles]
+2-element Vector{String}:
+ "r"
+ "K"
+
+julia> result.method.n_points, result.times == t, size(result.fit_result.parameters)
+(21, true, (1, 2))
+```
 """
 struct ProfileLikelihoodResult{T<:Real} <: SMUQResult
     profiles::Vector{ProfileCurve{T}}
@@ -150,7 +182,28 @@ The sample index is the last dimension of both arrays.
   of the data
 - `times` — time grid at which the SM was evaluated
 
-The example under [`sampleSMPredictions`](@ref) builds one.
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);
+
+julia> samples = sampleSMPredictions(problem, uq; nSamples = 50);
+
+julia> samples isa SampledPredictions
+true
+
+julia> size(samples.parameters), size(samples.predictions), samples.times == t
+((2, 50), (11, 1, 50), true)
+```
 """
 struct SampledPredictions{T<:Real}
     parameters::Matrix{T}

@@ -19,6 +19,12 @@ Every other combination, including every use of [`RBFCIInterp`](@ref) and every 
 
 SmoreBase.jl defines these types; SmoreFit.jl and SmoreGSA.jl take one as a keyword argument.
 
+# Example
+```jldoctest
+julia> LinearCIInterp() isa AbstractCIInterpolator
+true
+```
+
 !!! tierdev
     The interpolant is built by the internal
     `SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, method)`, where the two

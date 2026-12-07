@@ -5,6 +5,12 @@ Abstract supertype of the methods that quantify the uncertainty of fitted surrog
 parameters. The method is the first argument of [`quantifyUncertainty`](@ref).
 [`ProfileLikelihood`](@ref) is the method SmoreBase.jl provides.
 
+# Example
+```jldoctest
+julia> ProfileLikelihood() isa AbstractUQMethod
+true
+```
+
 !!! tierdev
     A new method is a subtype `MyMethod <: AbstractUQMethod`, a result type
     `MyResult <: SMUQResult`, and methods of `quantifyUncertainty(::MyMethod, ::SMFitProblem, ...)`

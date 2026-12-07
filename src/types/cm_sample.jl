@@ -9,6 +9,12 @@ The concrete subtypes record how the CM parameter sets are arranged: on a regula
 ([`GridCMSample`](@ref)) or not ([`ScatteredCMSample`](@ref)). [`CMSample`](@ref) picks between
 the two. SmoreFit.jl and SmoreGSA.jl take a CM sample as an argument and dispatch on its type,
 for example to interpolate confidence interval (CI) ends between CM parameter sets.
+
+# Example
+```jldoctest
+julia> GridCMSample([0.1, 0.2, 0.3]; names = ["rate"]) isa AbstractCMSample
+true
+```
 """
 abstract type AbstractCMSample end
 

@@ -8,6 +8,12 @@ standard deviation (or a full covariance) per time, variable, condition and CM p
 Every function that takes CM output ([`SMFitProblem`](@ref), [`fitSurrogate`](@ref),
 [`quantifyUncertainty`](@ref)) accepts any subtype.
 
+# Example
+```jldoctest
+julia> CMData(mean = [1.0, 2.0], sd = [0.1, 0.1], times = [0.0, 1.0]) isa AbstractCMData
+true
+```
+
 !!! tierdev
     A subtype must define `SmoreBase._sliceCmParamSet(data, i)` and
     `SmoreBase.n_cm_param_sets(data)`, and may override `SmoreBase._conditions(data)` and
@@ -46,6 +52,20 @@ _times(slice::MySlice) -> Union{Nothing,Vector}  # default: nothing; override fo
 _mean(slice::MySlice) -> AbstractArray           # required if using GaussianNLL
 _sd(slice::MySlice)   -> AbstractArray           # required if using GaussianNLL
 _cov(slice::MySlice)  -> Union{Nothing,AbstractArray}  # required if using GaussianNLL
+```
+
+# Example
+```jldoctest
+julia> data = CMData(mean = [1.0 4.0; 2.0 5.0; 3.0 6.0], sd = fill(0.1, 3, 2),
+                     times = [0.0, 1.0, 2.0], cm_param_sets = 2);
+
+julia> slice = SmoreBase._sliceCmParamSet(data, 2);   # the second CM parameter set
+
+julia> slice isa AbstractCMDataSlice
+true
+
+julia> size(slice.μ), slice.μ[:, 1, 1] == [4.0, 5.0, 6.0]   # [n_times, n_variables, n_conditions]
+((3, 1, 1), true)
 ```
 """
 abstract type AbstractCMDataSlice <: AbstractCMData end
