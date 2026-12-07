@@ -1,174 +1,212 @@
-# Custom CM Data Types
+# Custom CM data types
 
-SmoreBase ships with `CMData`, a general-purpose container for complex-model (CM) summary statistics. For cases where `CMData` does not fit — e.g. your CM produces structured outputs that don't map cleanly onto a `[n_times × n_variables × n_conditions × n_cm_param_sets]` array — you can subtype `AbstractCMData` and teach SmoreBase how to use your type.
+When complex model (CM) output does not fit a `CMData`, define your own subtype of `AbstractCMData` and a few methods, and every fitting and profiling function accepts it.
 
-## Required interface
+!!! tierbrief
+    A custom data type needs two methods: one that returns the data of a single CM parameter
+    set, and one that returns the number of CM parameter sets. The rest have defaults.
 
-### On your `AbstractCMData` subtype
+!!! tierfull
+    [`CMData`](@ref) stores a mean and a standard deviation in a 4-D array. Reasons to want
+    something else include extra information that the loss needs (weights, replicate-level
+    values, censoring flags) and output that is not an array of that shape. The functions to
+    define are internal to SmoreBase.jl (their names start with an underscore), so methods are
+    added with the `SmoreBase.` prefix.
 
-Always implement:
+## The methods to define
 
-- `_sliceCmParamSet(data::MyType, pi::Int) -> AbstractCMDataSlice`
-- `n_cm_param_sets(data::MyType) -> Int` — `fitSurrogate` uses this to validate `P0`
+!!! tierbrief
+    Required on the data type: `SmoreBase._sliceCmParamSet(data, i)` and
+    `SmoreBase.n_cm_param_sets(data)`. Override `SmoreBase._times(data)` and
+    `SmoreBase._conditions(data)` when the data have a time axis or several conditions.
 
-Override the defaults when applicable (both default to single-condition / no-time-axis behaviour):
+!!! tierfull
+    **On your `AbstractCMData` subtype**
 
-- `_conditions(data::MyType) -> ConditionSpec` — default: `ConditionSpec()` (one `"default"` condition); override if your data has multiple experimental conditions
-- `_times(data::MyType) -> Union{Nothing,Vector}` — default: `nothing`; override if your data has a time axis
+    | Method | Required? | What it returns | Default |
+    |---|---|---|---|
+    | `SmoreBase._sliceCmParamSet(data, i::Int)` | yes | the data of CM parameter set `i`, as an [`AbstractCMDataSlice`](@ref) | none |
+    | `SmoreBase.n_cm_param_sets(data)` | yes | the number of CM parameter sets | none |
+    | `SmoreBase._times(data)` | for data with a time axis | the time grid as a `Vector`, or `nothing` | `nothing` |
+    | `SmoreBase._conditions(data)` | for more than one condition | a [`ConditionSpec`](@ref) with the condition labels | `ConditionSpec()`, one condition `"default"` |
 
-**Derived for free — do not implement:**
+    [`n_times`](@ref) and [`n_conditions`](@ref) follow from `_times` and `_conditions`; do not
+    define them. [`n_variables`](@ref) is not called by fitting or profiling; define it only
+    if you want it yourself.
 
-- `n_conditions` — automatically `length(_conditions(data))`
-- `n_times` — automatically `1` when `_times` returns `nothing`, or `length(_times(data))` otherwise
-- `n_variables` — not used by the pipeline; implement only if you need it for your own inspection code
+    `_times(data)` is what [`quantifyUncertainty`](@ref) stores in its result and what
+    [`sampleSMPredictions`](@ref) evaluates the surrogate model (SM) on, and it must be a
+    vector for profiling to work.
 
-### On your `AbstractCMDataSlice` subtype
+    **On the slice**
 
-Only needed if you define a custom slice type rather than returning `CMDataSlice` from `_sliceCmParamSet`:
+    The slice is the object the loss receives. The simplest choice is to return a
+    [`CMDataSlice`](@ref) built from views of your arrays; then nothing more is needed. If the
+    loss needs extra fields, define your own subtype of `AbstractCMDataSlice`, and then:
 
-- `_times(slice::MySlice)` — default: `nothing`; override for time-series data (the SM is evaluated at these times)
-- `_mean`, `_sd`, `_cov` — required if using `GaussianNLL`
+    | Method | Required? | What it returns | Default |
+    |---|---|---|---|
+    | `SmoreBase._times(slice)` | for data with a time axis | the time grid; the SM is evaluated at these times during fitting | `nothing` |
+    | `SmoreBase._mean(slice)` | to use [`GaussianNLL`](@ref) | means, `[n_times, n_variables, n_conditions]` | none |
+    | `SmoreBase._sd(slice)` | to use `GaussianNLL` | standard deviations, same shape | none |
+    | `SmoreBase._cov(slice)` | to use `GaussianNLL` | covariance `[n_variables, n_variables, n_times, n_conditions]`, or `nothing` | none |
 
-### Optional
+    With a [`CustomLoss`](@ref), the three accessors are not needed: your loss function reads
+    whatever fields it wants from the slice.
 
-- `CustomLoss` — for fully custom loss logic that doesn't use `GaussianNLL`
+    **What is not checked.** The check that [`SMFitProblem`](@ref) makes on the standard
+    deviations applies to `CMData` only. The plot recipe for [`SMFitPlot`](@ref) also needs a
+    `CMData`.
 
-### 1. `_sliceCmParamSet`
+!!! tierdev
+    The defaults are in `src/types/cm_data.jl`. Slicing happens once per CM parameter set, in
+    `_fitOneCmParamSet` and in the single-index `quantifyUncertainty` method, before the
+    optimization loop; the objective then sees only the slice. Return views (`@view`), not
+    copies, of anything indexed by CM parameter set, and pass shared arrays such as the time
+    grid as they are.
 
-```julia
-SmoreBase._sliceCmParamSet(data::MyData, pi::Int) -> AbstractCMDataSlice
-```
+!!! tierjournal "2026-05-22 — Slice the data at the CM parameter set"
+    Decided: `AbstractCMDataSlice <: AbstractCMData`, with `CMDataSlice` holding views. The
+    objective and the loss receive only the slice of the CM parameter set being fitted; they
+    had been handed the whole container plus an index they had no business knowing. The loss
+    reads a slice through `_mean`, `_sd` and `_cov`, so a custom slice type is free to name its
+    fields as it likes.
+    Rejected: turning the result types into arrays of per-set structs; the matrix layout suits
+    numerical work.
 
-Return an `AbstractCMDataSlice` containing only the data for param-set `pi`. Some guidelines:
+## A worked example
 
-- **Array slices** (sub-arrays indexed by `pi`): use `@view` to avoid copying — each param-set gets its own slice, so copying would duplicate your entire dataset once per param-set.
-- **Whole arrays** (like `times` or label vectors): pass directly. Julia passes arrays by reference, so no copy occurs.
+!!! tierbrief
+    CM output measured by two assays of different reliability: a data type that carries a
+    noise scale per condition next to an ordinary `CMData`.
 
-The simplest option is to return a `CMDataSlice` built from views into your own arrays:
+!!! tierfull
+    `ScaledCMData` wraps a `CMData` and a vector with one scale factor per condition. Its slice
+    type carries the factors along, so the loss can use them. The two required methods forward
+    to the wrapped `CMData`; `_times` and `_conditions` are overridden because the data have a
+    time axis and two conditions.
 
-```julia
-function SmoreBase._sliceCmParamSet(data::MyData, pi::Int)
-    ps_labels = SmoreBase._cmParamSetLabels(data)
-    return CMDataSlice(
-        @view(data.mean_arr[:, :, :, pi]),
-        @view(data.sd_arr[:, :, :, pi]),
-        nothing,                                              # no full covariance
-        SmoreBase._times(data),                               # nothing if absent
-        SmoreBase._variableLabels(data),                      # nothing if unlabelled
-        SmoreBase._conditionLabels(data),                     # nothing if unlabelled
-        isnothing(ps_labels) ? nothing : ps_labels[pi],
-    )
-end
-```
+    Defining `_mean`, `_sd` and `_cov` on the slice makes the default loss work: `_sd` returns
+    the standard deviations multiplied by the scale of each condition.
 
-If your slice type needs to carry additional fields (e.g. metadata specific to your CM), define your own `AbstractCMDataSlice` subtype instead.
-
-### 2. Data accessors (for `GaussianNLL`)
-
-If you use `GaussianNLL`, implement three accessor methods on your slice type:
-
-```julia
-SmoreBase._mean(d::MySlice) = d.my_mean_array   # [n_times, n_variables, n_conditions]
-SmoreBase._sd(d::MySlice)   = d.my_sd_array     # same shape
-SmoreBase._cov(d::MySlice)  = nothing           # or [n_variables, n_variables, n_times, n_conditions]
-```
-
-Field names in your slice type are entirely up to you — just return the right array from each accessor.
-
-If you return a `CMDataSlice` from `_sliceCmParamSet`, these accessors are already defined and no further work is needed.
-
-### 3. A `CustomLoss` function (optional)
-
-For custom loss logic, supply a `CustomLoss` whose function receives the slice:
-
-```julia
-fn(A_pred::AbstractMatrix, data_slice::AbstractCMDataSlice, condition_idx::Int) -> Float64
-```
-
-- `A_pred` — SM prediction at the current optimizer iterate, shape `[n_times × n_variables]`
-- `data_slice` — the object returned by your `_sliceCmParamSet`
-- `condition_idx` — index of the current condition within `data_slice`
-
-## Worked example
-
-Suppose your CM produces endpoint data (no time axis) with heterogeneous per-condition noise that you want to store separately from the main `CMData`.
-
-```julia
+```@example customdata
 using SmoreBase
 
-# Custom data type: standard CMData + per-condition scale factors
 struct ScaledCMData <: AbstractCMData
-    base::CMData
-    scale::Vector{Float64}   # length n_conditions
+    base::CMData{Float64}
+    scale::Vector{Float64}          # one factor per condition
 end
 
-# Custom slice type that carries the scale for this param-set
-struct ScaledCMDataSlice <: AbstractCMDataSlice
-    base_slice::CMDataSlice
+struct ScaledCMDataSlice{S<:CMDataSlice} <: AbstractCMDataSlice
+    base_slice::S
     scale::Vector{Float64}
 end
 
-function SmoreBase._sliceCmParamSet(data::ScaledCMData, pi::Int)
-    return ScaledCMDataSlice(
-        SmoreBase._sliceCmParamSet(data.base, pi),
-        data.scale,
-    )
+# Required on the data type.
+SmoreBase._sliceCmParamSet(data::ScaledCMData, i::Int) =
+    ScaledCMDataSlice(SmoreBase._sliceCmParamSet(data.base, i), data.scale)
+SmoreBase.n_cm_param_sets(data::ScaledCMData) = n_cm_param_sets(data.base)
+
+# Time axis and conditions.
+SmoreBase._times(data::ScaledCMData)      = data.base.times
+SmoreBase._conditions(data::ScaledCMData) = ConditionSpec(data.base.condition_labels)
+
+# On the slice: the time grid, and the accessors that GaussianNLL reads.
+SmoreBase._times(slice::ScaledCMDataSlice) = slice.base_slice.times
+SmoreBase._mean(slice::ScaledCMDataSlice)  = slice.base_slice.μ
+SmoreBase._sd(slice::ScaledCMDataSlice)    = slice.base_slice.σ .* reshape(slice.scale, 1, 1, :)
+SmoreBase._cov(slice::ScaledCMDataSlice)   = nothing
+nothing # hide
+```
+
+## Using it
+
+!!! tierbrief
+    The custom type goes wherever a `CMData` goes: `SMFitProblem`, `fitSurrogate`,
+    `quantifyUncertainty`, `sampleSMPredictions`.
+
+!!! tierfull
+    In the example, assay B reads 0.3 too high and is given five times the noise of assay A.
+    With the scale, the fit stays close to the growth rate 0.6 and capacity 4 that assay A
+    shows; fitting the plain `CMData`, where both assays count equally, is pulled further
+    towards assay B.
+
+```@example customdata
+logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1)
+t  = collect(0.0:5.0:50.0)
+μ  = hcat(vec(logistic(t, [0.6, 4.0], "assay A")), vec(logistic(t, [0.6, 4.0], "assay B")) .+ 0.3)
+
+base = CMData(mean = μ, sd = fill(0.2, size(μ)), times = t, conditions = ["assay A", "assay B"])
+data = ScaledCMData(base, [1.0, 5.0])
+
+sm    = CustomSurrogateModel(fn = logistic)
+prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+
+scaled_fit = fitSurrogate(SMFitProblem(sm, data, prior))
+plain_fit  = fitSurrogate(SMFitProblem(sm, base, prior))
+
+round.(scaled_fit.parameters; digits = 2), round.(plain_fit.parameters; digits = 2)
+```
+
+```@example customdata
+problem = SMFitProblem(sm, data, prior)
+uq      = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, scaled_fit, 1)
+
+n_times(data), n_conditions(data), round(uq.profiles[1].ci_lower; digits = 2), round(uq.profiles[1].ci_upper; digits = 2)
+```
+
+## With a custom loss instead of the accessors
+
+!!! tierbrief
+    A `CustomLoss` function receives your slice type and can read its fields directly, so
+    `_mean`, `_sd` and `_cov` are not needed.
+
+!!! tierfull
+    The loss below is the same scaled Gaussian negative log-likelihood, written out. It gives
+    the same fit as the accessor route above. See [Custom losses](custom_loss.md) for what a
+    loss function must do.
+
+```@example customdata
+function scaledNLL(prediction, slice::ScaledCMDataSlice, condition_idx)
+    μ = @view slice.base_slice.μ[:, :, condition_idx]
+    σ = slice.scale[condition_idx] .* @view slice.base_slice.σ[:, :, condition_idx]
+    return 0.5 * sum(((prediction .- μ) ./ σ) .^ 2) + 0.5 * sum(log.(2π .* σ .^ 2))
 end
 
-SmoreBase.n_cm_param_sets(d::ScaledCMData) = n_cm_param_sets(d.base)
-SmoreBase._times(d::ScaledCMData)          = SmoreBase._times(d.base)
-SmoreBase._conditions(d::ScaledCMData)     = SmoreBase._conditions(d.base)
+loss_fit = fitSurrogate(SMFitProblem(sm, data, prior; loss = CustomLoss(scaledNLL)))
+loss_fit.parameters ≈ scaled_fit.parameters
+```
 
-# n_variables is not used by the pipeline; only implement it if you want it for inspection code
-SmoreBase.n_variables(d::ScaledCMData) = n_variables(d.base)
+## Returning a `CMDataSlice` from your own arrays
 
-# Custom loss that applies the per-condition scale
-scaled_loss = CustomLoss() do A_pred, slice::ScaledCMDataSlice, ki
-    s      = slice.scale[ki]
-    μ_view = @view SmoreBase._mean(slice.base_slice)[:, :, ki]  # retrieves stored CM mean; does not compute anything
-    σ_view = @view SmoreBase._sd(slice.base_slice)[:, :, ki]    # retrieves stored CM sd; does not compute anything
-    return 0.5 * sum((A_pred .- μ_view) .^ 2 ./ (s .* σ_view) .^ 2) +
-           0.5 * sum(log.(2π .* (s .* σ_view) .^ 2))
+!!! tierbrief
+    If your type stores its own arrays and the default loss is enough, build a `CMDataSlice`
+    from views and define nothing on the slice.
+
+!!! tierfull
+    The positional constructor takes the mean and standard deviation of one CM parameter set
+    as 3-D arrays `[n_times, n_variables, n_conditions]`, the covariance or `nothing`, the time
+    grid or `nothing`, and three optional labels.
+
+```@example customdata
+struct ArrayCMData <: AbstractCMData
+    means::Array{Float64,4}     # [n_times, n_variables, n_conditions, n_cm_param_sets]
+    sds::Array{Float64,4}
+    times::Vector{Float64}
 end
 
-# Use exactly like CMData
-data = ScaledCMData(
-    CMData(μ = rand(10, 2, 3), σ = 0.1 .* ones(10, 2, 3),
-           times = collect(0.0:1.0:9.0), variables = 2, conditions = 3),
-    [1.0, 2.0, 0.5],
+SmoreBase.n_cm_param_sets(data::ArrayCMData) = size(data.means, 4)
+SmoreBase._times(data::ArrayCMData)          = data.times
+SmoreBase._sliceCmParamSet(data::ArrayCMData, i::Int) = CMDataSlice(
+    @view(data.means[:, :, :, i]),
+    @view(data.sds[:, :, :, i]),
+    nothing,          # no covariance
+    data.times,
+    nothing,          # variable labels
+    nothing,          # condition labels
+    nothing,          # label of this CM parameter set
 )
 
-problem = SMFitProblem(sm, data, prior; loss = scaled_loss)
-result  = fitSurrogate(problem, P0)
+array_data = ArrayCMData(reshape(μ[:, 1], :, 1, 1, 1), fill(0.2, length(t), 1, 1, 1), t)
+round.(fitSurrogate(SMFitProblem(sm, array_data, prior)).parameters; digits = 2)
 ```
-
-## Accessor methods
-
-### On your `AbstractCMData` subtype
-
-Only `n_cm_param_sets` must be implemented explicitly. Everything else is either derived or optional:
-
-```julia
-SmoreBase.n_cm_param_sets(d::MyData) = size(d.my_array, 5)   # whichever dim holds param-sets
-```
-
-`n_conditions` and `n_times` are derived automatically — do not implement them.
-
-If you want `n_variables` for inspection code, add it yourself:
-
-```julia
-SmoreBase.n_variables(d::MyData) = size(d.my_array, 2)
-```
-
-### On your `AbstractCMDataSlice` subtype
-
-None of the `n_*` accessors are called by the pipeline on slices. Implement them only if
-you want them available for your own inspection code:
-
-```julia
-SmoreBase.n_times(d::MySlice)      = size(d.my_view, 1)
-SmoreBase.n_variables(d::MySlice)  = size(d.my_view, 2)
-SmoreBase.n_conditions(d::MySlice) = size(d.my_view, 3)
-```
-
-`n_cm_param_sets` is intentionally not defined on `AbstractCMDataSlice` — a slice always represents exactly one param-set.
