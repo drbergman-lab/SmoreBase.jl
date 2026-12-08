@@ -100,7 +100,7 @@ end
 Compute scalar loss between SM prediction matrix `A_pred` (`[n_times × n_variables]`)
 and the corresponding condition slice of `data_slice` at `condition_idx`.
 
-`data_slice` must be an `AbstractCMDataSlice` — a single-param-set view produced by
+`data_slice` must be an `AbstractCMDataSlice` — the view of one CM parameter set produced by
 `_sliceCmParamSet`. The `cm_param_set_idx` dimension has already been dropped.
 """
 function _computeLoss(

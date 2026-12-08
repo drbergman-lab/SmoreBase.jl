@@ -10,6 +10,12 @@ Every exported name of SmoreBase.jl, grouped by topic, followed by the internal 
 Pages = ["api.md"]
 ```
 
+## The module
+
+```@docs
+SmoreBase
+```
+
 ## CM data
 
 ```@docs
@@ -91,18 +97,22 @@ RBFCIInterp
 
 ## Plotting
 
+!!! tierbrief
+    The plot recipes are documented on the [Plotting](ext/plotting.md) page, and the `CMData`
+    and `CMSample` methods for PhysiCellModelManager.jl on the
+    [PhysiCellModelManager.jl](ext/pcmm.md) page.
+
 ```@docs
 SMFitPlot
 ```
-
-The plot recipes are documented on the [Plotting](ext/plotting.md) page, and the `CMData` and `CMSample` methods for PhysiCellModelManager.jl on the [PhysiCellModelManager](ext/pcmm.md) page.
 
 ## Internal functions for extension authors
 
 !!! tierbrief
     These functions are not exported and their names start with an underscore. You add methods
-    to them, with the `SmoreBase.` prefix, when you define your own data type, surrogate model
-    type or interpolator; see the pages under "Extending".
+    to them, or call them, with the `SmoreBase.` prefix, when you define your own data type,
+    surrogate model type, loss, uncertainty quantification method or CI interpolator; see the
+    pages under "Extending".
 
 ```@docs
 _sliceCmParamSet
@@ -115,7 +125,12 @@ _mean
 _sd
 _cov
 _evaluate
+_applyPreprocessor
+_applyPostprocessor
 _computeLoss
+_validateLossData
+_buildObjective
+_predictionTimes
 _buildBoundsInterpolant
 CIBoundsInterpolant
 _gridIndices

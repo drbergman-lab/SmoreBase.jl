@@ -1,3 +1,13 @@
+"""
+    SmoreBase
+
+Fit a surrogate model (SM) to the output of a complex model (CM), once per CM parameter set,
+and quantify the uncertainty of the fitted SM parameters with profile likelihoods. SmoreBase.jl
+is the core library of the Smore.jl packages: it defines the data, model, prior, loss and
+result types that SmoreFit.jl and SmoreGSA.jl use.
+
+The documentation is at <https://drbergman-lab.github.io/SmoreBase.jl/stable/>.
+"""
 module SmoreBase
 
 using Distributions

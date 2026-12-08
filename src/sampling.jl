@@ -76,8 +76,9 @@ Draw surrogate model (SM) parameter vectors from an uncertainty quantification r
 a matrix `[n_sm_params × nSamples]`, one column per draw.
 
 For a [`ProfileLikelihoodResult`](@ref), each SM parameter is drawn independently of the others
-from its own profile: the density is proportional to `exp(log-likelihood)` at the profile
-values, joined by straight lines, over the whole profiled range. Draws are therefore not
+from its own profile, over the whole profiled range: each interval between neighbouring profile
+values gets a probability proportional to the trapezoid-rule integral of `exp(log-likelihood)`
+over it, and draws are uniform within an interval. Draws are therefore not
 confined to the confidence interval (CI), and correlations between SM parameters are not
 reproduced. The draws come from a Sobol sequence with a random shift, so they cover the range
 more evenly than independent random numbers would.
@@ -135,8 +136,14 @@ sampleSMParameters(
     rng::AbstractRNG = Random.default_rng(),
 ) = _sampleFromProfiles(uq.profiles, nSamples, rng)
 
-# Time grid carried by a UQ result, used by `sampleSMPredictions` to evaluate the SM.
-# Defaults to the `times` field; a custom `SMUQResult` without that field can override.
+"""
+    _predictionTimes(uqResult::SMUQResult) -> Vector
+
+Return the time grid on which [`sampleSMPredictions`](@ref) evaluates the surrogate model (SM)
+for `uqResult`. The default returns the `times` field of the result, and throws an
+`ArgumentError` if there is none. A custom `SMUQResult` subtype without a `times` field adds a
+method.
+"""
 function _predictionTimes(uqResult::SMUQResult)
     if hasproperty(uqResult, :times)
         return getproperty(uqResult, :times)

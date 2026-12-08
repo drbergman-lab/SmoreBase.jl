@@ -3,8 +3,9 @@
 
 Abstract supertype of the results of [`quantifyUncertainty`](@ref).
 [`ProfileLikelihoodResult`](@ref) is the concrete type that [`ProfileLikelihood`](@ref) gives.
-[`sampleSMParameters`](@ref) and [`sampleSMPredictions`](@ref) accept any subtype for which a
-`sampleSMParameters` method exists.
+[`sampleSMParameters`](@ref) accepts any subtype for which a `sampleSMParameters` method exists.
+[`sampleSMPredictions`](@ref) also needs the time grid: a `times` field, or a
+`SmoreBase._predictionTimes` method for the subtype.
 
 # Example
 ```jldoctest

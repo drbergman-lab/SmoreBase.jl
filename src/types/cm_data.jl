@@ -496,7 +496,7 @@ _conditions(d::CMData)        = ConditionSpec(d.condition_labels)
 """
     _cmParamSetLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the param-set labels for `d`, or `nothing` if unlabelled.
+Return the CM parameter set labels for `d`, or `nothing` if unlabelled.
 Default returns `nothing`; `CMData` overrides with its `cm_param_set_labels` field.
 """
 _cmParamSetLabels(::AbstractCMData) = nothing
@@ -583,7 +583,7 @@ end
 """
     _sliceCmParamSet(data::CMData, pi::Int) -> CMDataSlice
 
-Return a zero-copy view of `data` restricted to param-set index `pi`.
+Return a zero-copy view of `data` restricted to the CM parameter set with index `pi`.
 
 Custom `AbstractCMData` subtypes must implement their own method returning an
 `AbstractCMDataSlice`. The slice is passed to `_computeLoss` and to user-supplied

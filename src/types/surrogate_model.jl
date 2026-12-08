@@ -163,13 +163,30 @@ end
 
 # ── internal evaluation helpers ───────────────────────────────────────────────
 
-# pre_processor signature: (p, condition) -> (p_new, condition_new)
-# Common uses: log-space → linear parameter transform, condition-dependent parameter adjustments.
+"""
+    _applyPreprocessor(sm, p, condition) -> (p_new, condition_new)
+
+Apply the `pre_processor` field of `sm` to the SM parameters `p` and the condition label. If
+the field is `nothing`, return `(p, condition)` unchanged. Common uses: a log-space to linear
+parameter transform, condition-dependent parameter adjustments.
+
+`sm` only needs a `pre_processor` field. A custom surrogate model type with such a field can
+call this from its `_evaluate` method.
+"""
 function _applyPreprocessor(sm, p, condition)
     isnothing(sm.pre_processor) && return (p, condition)
     return sm.pre_processor(p, condition)
 end
 
+"""
+    _applyPostprocessor(sm, result) -> Matrix
+
+Apply the `post_processor` field of `sm` to the prediction matrix `result`
+(`[n_times × n_outputs]`). If the field is `nothing`, return `result` unchanged.
+
+`sm` only needs a `post_processor` field. A custom surrogate model type with such a field can
+call this from its `_evaluate` method.
+"""
 function _applyPostprocessor(sm, result)
     isnothing(sm.post_processor) && return result
     return sm.post_processor(result)

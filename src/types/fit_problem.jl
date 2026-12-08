@@ -61,7 +61,17 @@ end
 SMFitProblem(sm, data, prior; loss::AbstractLoss = GaussianNLL()) =
     SMFitProblem(sm, data, prior, loss)
 
-# Check that `data` can be scored by `loss` before any fitting starts. Default: no constraint.
+"""
+    _validateLossData(loss::AbstractLoss, data::AbstractCMData) -> nothing
+
+Check that `data` can be scored by `loss`, before any fitting starts. Called by the
+[`SMFitProblem`](@ref) constructor. Return `nothing` when the data are acceptable and throw
+(an `ArgumentError`, by convention) when they are not.
+
+The default accepts every combination. The one built-in check is for `GaussianNLL` with a
+`CMData` that has no covariance: every `σ` must be finite and positive. A custom loss or data
+type can add a method to reject data early.
+"""
 _validateLossData(::AbstractLoss, ::AbstractCMData) = nothing
 
 function _validateLossData(::GaussianNLL, data::CMData)
