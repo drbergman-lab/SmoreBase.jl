@@ -90,7 +90,6 @@ A feature is complete when **all** of the following are true:
 
 ### Julia environment
 
-- Always run Julia with `--project=.`
 - Do not edit `Manifest.toml` or add/bump dependencies without explicit approval.
 - `OrdinaryDiffEq`, `RecipesBase` and `PhysiCellModelManager` are weak deps; users must load them explicitly to activate the respective extensions.
 
