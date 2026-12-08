@@ -9,13 +9,6 @@ A new way of quantifying the uncertainty of the surrogate model (SM) parameters 
     method that returns a `MyResult`, and a `sampleSMParameters` method that draws from it.
 
 !!! tierfull
-    | Piece | What it is for |
-    |---|---|
-    | `struct MyMethod <: AbstractUQMethod` | holds the settings; it is the first argument of `quantifyUncertainty` |
-    | `struct MyResult <: SMUQResult` | holds the result for one CM parameter set |
-    | `SmoreBase.quantifyUncertainty(::MyMethod, problem, fit, i::Integer)` | computes the result for CM parameter set `i` |
-    | `SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng)` | returns draws as `[n_sm_params × nSamples]`; needed for [`sampleSMPredictions`](@ref) |
-
     Only the forms of `quantifyUncertainty` that you define exist for your method. The
     built-in [`ProfileLikelihood`](@ref) has a form for one index, one for a vector of indices,
     one for all CM parameter sets, and the three forms without a fit result; none of them is
@@ -30,6 +23,13 @@ A new way of quantifying the uncertainty of the surrogate model (SM) parameters 
     SmoreFit.jl and SmoreGSA.jl read the fields of a [`ProfileLikelihoodResult`](@ref) (its
     profiles and CI ends), so a result of another type works with the functions on this page
     but not, as it stands, with those packages.
+
+| Piece | What it is for |
+|---|---|
+| `struct MyMethod <: AbstractUQMethod` | holds the settings; it is the first argument of `quantifyUncertainty` |
+| `struct MyResult <: SMUQResult` | holds the result for one CM parameter set |
+| `SmoreBase.quantifyUncertainty(::MyMethod, problem, fit, i::Integer)` | computes the result for CM parameter set `i` |
+| `SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng)` | returns draws as `[n_sm_params × nSamples]`; needed for [`sampleSMPredictions`](@ref) |
 
 ## A worked example: a Laplace approximation
 

@@ -1,4 +1,4 @@
-# OrdinaryDiffEq
+# OrdinaryDiffEq.jl
 
 Loading OrdinaryDiffEq.jl lets an `ODESurrogateModel` be solved, so that a surrogate model (SM) can be written as a system of ordinary differential equations.
 

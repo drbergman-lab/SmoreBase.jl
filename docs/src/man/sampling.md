@@ -24,9 +24,10 @@ nothing # hide
     column, drawn from the profiles in `uq`.
 
 !!! tierfull
-    Each SM parameter is drawn on its own, from a density proportional to the exponential of
-    its profile log-likelihood. The density is defined at the profile values and joined by
-    straight lines in between, over the whole profiled range. Three consequences:
+    Each SM parameter is drawn on its own, over the whole profiled range, with weights from
+    the exponential of its profile log-likelihood. Each interval between neighbouring profile
+    values gets a probability proportional to the trapezoid-rule integral of that exponential
+    over the interval, and within an interval the draws are uniform. Three consequences:
 
     - Draws are not limited to the confidence interval (CI). Values outside it are simply
       less likely.

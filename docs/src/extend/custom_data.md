@@ -20,16 +20,9 @@ When complex model (CM) output does not fit a `CMData`, define your own subtype 
     `SmoreBase.n_cm_param_sets(data)`. Override `SmoreBase._times(data)` and
     `SmoreBase._conditions(data)` when the data have a time axis or several conditions.
 
+### On the data type
+
 !!! tierfull
-    **On your `AbstractCMData` subtype**
-
-    | Method | Required? | What it returns | Default |
-    |---|---|---|---|
-    | `SmoreBase._sliceCmParamSet(data, i::Int)` | yes | the data of CM parameter set `i`, as an [`AbstractCMDataSlice`](@ref) | none |
-    | `SmoreBase.n_cm_param_sets(data)` | yes | the number of CM parameter sets | none |
-    | `SmoreBase._times(data)` | for data with a time axis | the time grid as a `Vector`, or `nothing` | `nothing` |
-    | `SmoreBase._conditions(data)` | for more than one condition | a [`ConditionSpec`](@ref) with the condition labels | `ConditionSpec()`, one condition `"default"` |
-
     [`n_times`](@ref) and [`n_conditions`](@ref) follow from `_times` and `_conditions`; do not
     define them. [`n_variables`](@ref) is not called by fitting or profiling; define it only
     if you want it yourself.
@@ -38,25 +31,34 @@ When complex model (CM) output does not fit a `CMData`, define your own subtype 
     [`sampleSMPredictions`](@ref) evaluates the surrogate model (SM) on, and it must be a
     vector for profiling to work.
 
-    **On the slice**
-
-    The slice is the object the loss receives. The simplest choice is to return a
-    [`CMDataSlice`](@ref) built from views of your arrays; then nothing more is needed. If the
-    loss needs extra fields, define your own subtype of `AbstractCMDataSlice`, and then:
-
-    | Method | Required? | What it returns | Default |
-    |---|---|---|---|
-    | `SmoreBase._times(slice)` | for data with a time axis | the time grid; the SM is evaluated at these times during fitting | `nothing` |
-    | `SmoreBase._mean(slice)` | to use [`GaussianNLL`](@ref) | means, `[n_times, n_variables, n_conditions]` | none |
-    | `SmoreBase._sd(slice)` | to use `GaussianNLL` | standard deviations, same shape | none |
-    | `SmoreBase._cov(slice)` | to use `GaussianNLL` | covariance `[n_variables, n_variables, n_times, n_conditions]`, or `nothing` | none |
-
-    With a [`CustomLoss`](@ref), the three accessors are not needed: your loss function reads
-    whatever fields it wants from the slice.
-
     **What is not checked.** The check that [`SMFitProblem`](@ref) makes on the standard
     deviations applies to `CMData` only. The plot recipe for [`SMFitPlot`](@ref) also needs a
     `CMData`.
+
+| Method | Required? | What it returns | Default |
+|---|---|---|---|
+| `SmoreBase._sliceCmParamSet(data, i::Int)` | yes | the data of CM parameter set `i`, as an [`AbstractCMDataSlice`](@ref) | none |
+| `SmoreBase.n_cm_param_sets(data)` | yes | the number of CM parameter sets | none |
+| `SmoreBase._times(data)` | for data with a time axis | the time grid as a `Vector`, or `nothing` | `nothing` |
+| `SmoreBase._conditions(data)` | for more than one condition | a [`ConditionSpec`](@ref) with the condition labels | `ConditionSpec()`, one condition `"default"` |
+
+### On the slice
+
+!!! tierfull
+    The slice is the object the loss receives. The simplest choice is to return a
+    [`CMDataSlice`](@ref) built from views of your arrays; then nothing more is needed. If the
+    loss needs extra fields, define your own subtype of `AbstractCMDataSlice`, and then the
+    methods in the table below.
+
+    With a [`CustomLoss`](@ref), the three accessors `_mean`, `_sd` and `_cov` are not needed:
+    your loss function reads whatever fields it wants from the slice.
+
+| Method | Required? | What it returns | Default |
+|---|---|---|---|
+| `SmoreBase._times(slice)` | for data with a time axis | the time grid; the SM is evaluated at these times during fitting | `nothing` |
+| `SmoreBase._mean(slice)` | to use [`GaussianNLL`](@ref) | means, `[n_times, n_variables, n_conditions]` | none |
+| `SmoreBase._sd(slice)` | to use `GaussianNLL` | standard deviations, same shape | none |
+| `SmoreBase._cov(slice)` | to use `GaussianNLL` | covariance `[n_variables, n_variables, n_times, n_conditions]`, or `nothing` | none |
 
 !!! tierdev
     The defaults are in `src/types/cm_data.jl`. Slicing happens once per CM parameter set, in
@@ -186,7 +188,9 @@ loss_fit.parameters ≈ scaled_fit.parameters
 !!! tierfull
     The positional constructor takes the mean and standard deviation of one CM parameter set
     as 3-D arrays `[n_times, n_variables, n_conditions]`, the covariance or `nothing`, the time
-    grid or `nothing`, and three optional labels.
+    grid or `nothing`, and three labels (the variable labels, the condition labels and the
+    label of this CM parameter set), each of which may be `nothing`. All seven arguments are
+    required.
 
 ```@example customdata
 struct ArrayCMData <: AbstractCMData

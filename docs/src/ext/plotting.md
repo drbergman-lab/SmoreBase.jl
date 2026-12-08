@@ -8,7 +8,7 @@ using SmoreBase, Plots, Random
 logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1)
 t = collect(0.0:5.0:50.0)
 
-μ    = hcat([vec(logistic(t, [rate, 4.0], "c1")) for rate in (0.4, 0.6, 0.8)]...)
+μ    = hcat([vec(logistic(t, [r, K], "c1")) for (r, K) in ((0.4, 3.8), (0.6, 4.0), (0.8, 4.2))]...)
 data = CMData(mean = μ, sd = fill(0.2, size(μ)), times = t, cm_param_sets = 3)
 
 sm      = CustomSurrogateModel(fn = logistic)
@@ -30,7 +30,7 @@ nothing # hide
 !!! tierfull
     The recipes are in the package extension `SmoreBasePlotsExt`. It is written against
     RecipesBase.jl, which Plots.jl loads, so SmoreBase.jl itself does not depend on a plotting
-    package. Because these are ordinary Plots recipes, the usual attributes pass through:
+    package. Because these are ordinary Plots.jl recipes, the usual attributes pass through:
     `plot(uq[1]; legend = :bottomright, size = (900, 300))`.
 
     There is no extension for Makie.jl. Every result type has plain fields, listed with each

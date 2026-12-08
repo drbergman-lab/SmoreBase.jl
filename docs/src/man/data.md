@@ -18,8 +18,9 @@ How to put complex model (CM) output into a `CMData`, record the CM parameter se
 
     Internally the arrays are always 4-D, `[n_times, n_variables, n_conditions,
     n_cm_param_sets]`. You pass an array with only the dimensions you have, and name them with
-    the keywords `times`, `variables`, `conditions` and `cm_param_sets`. Each keyword takes a
-    vector (the time values, or the labels) or an integer (the size; labels are then generated).
+    the keywords `times`, `variables`, `conditions` and `cm_param_sets`. `times` takes the
+    vector of time values. Each of the other three takes a vector of labels or an integer (the
+    size; labels are then generated).
     An axis you leave out has size 1. The number of keywords you give must equal the number of
     dimensions of the array.
 

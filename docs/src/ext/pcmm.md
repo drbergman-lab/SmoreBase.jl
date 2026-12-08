@@ -1,4 +1,4 @@
-# PhysiCellModelManager
+# PhysiCellModelManager.jl
 
 Loading PhysiCellModelManager.jl (PCMM) adds `CMData` and `CMSample` methods that read a set of PhysiCell simulations directly: the complex model (CM) output and the CM parameter sets in one call each.
 
@@ -27,6 +27,11 @@ Loading PhysiCellModelManager.jl (PCMM) adds `CMData` and `CMSample` methods tha
 
     The methods are available after `using PhysiCellModelManager`; install it with
     `pkg> add PhysiCellModelManager`.
+
+    **Reading speed.** The first `CMData` call on a set of simulations is slow; later calls on
+    the same simulations are fast. PCMM computes a simulation's population counts by parsing
+    all of its output snapshots, then saves the counts in that simulation's `summary/` folder.
+    Any later call, say with different `obs_times` or `cell_types`, reads the saved counts.
 
 ```julia
 using SmoreBase, PhysiCellModelManager
@@ -62,16 +67,16 @@ cm_sample = CMSample(sampling)
     of `Simulation`s from one monad, or one `Simulation`.
 
 !!! tierfull
-    | Argument | CM parameter sets in the result |
-    |---|---|
-    | `Sampling`, `Trial`, or the `PCMMOutput` that `run` returns | one per monad it contains |
-    | vector of `Monad`s | one per monad |
-    | `Monad` | one, from its replicates |
-    | vector of `Simulation`s | one, from those replicates; they must belong to one monad |
-    | `Simulation` | one, from that single run |
+    `CMSample` accepts the first two rows of the table below. It throws an `ArgumentError` for
+    a single monad or simulation, and when no numeric parameter varies.
 
-    `CMSample` accepts the first two rows of the table. It throws an `ArgumentError` for a
-    single monad or simulation, and when no numeric parameter varies.
+| Argument | CM parameter sets in the result |
+|---|---|
+| `Sampling`, `Trial`, or the `PCMMOutput` that `run` returns | one per monad it contains |
+| vector of `Monad`s | one per monad |
+| `Monad` | one, from its replicates |
+| vector of `Simulation`s | one, from those replicates; they must belong to one monad |
+| `Simulation` | one, from that single run |
 
 ```julia
 data_one  = CMData(Monad(3))                          # one CM parameter set
@@ -123,18 +128,6 @@ data = CMData(sampling;
 data    = CMData(sampling; time_unit = :h, obs_times = [24.0, 48.0, 72.0])   # leaves out t = 0
 problem = SMFitProblem(sm, data, prior)
 ```
-
-## Reading speed
-
-!!! tierbrief
-    The first `CMData` call on a set of simulations is slow; later calls on the same
-    simulations are fast.
-
-!!! tierfull
-    PCMM computes a simulation's population counts by parsing all of its output snapshots,
-    then saves the counts in that simulation's `summary/` folder. The first `CMData` call on a
-    set of simulations therefore pays the parsing cost; any later call, say with different
-    `obs_times` or `cell_types`, reads the saved counts and is much faster.
 
 ## Reference
 

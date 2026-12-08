@@ -18,7 +18,7 @@ How to define the surrogate model (SM), the prior range of its parameters and th
     solution, a numerical solve you run yourself, a lookup table. Anything else the function
     needs, such as an initial value, it captures from the surrounding code.
     [`ODESurrogateModel`](@ref) takes the right-hand side of an ODE system and solves it with
-    OrdinaryDiffEq.jl; see the [OrdinaryDiffEq](../ext/ode.md) page.
+    OrdinaryDiffEq.jl; see the [OrdinaryDiffEq.jl](../ext/ode.md) page.
 
     Fitting differentiates the SM with ForwardDiff.jl, so the function must work when `p` holds
     dual numbers. In practice: do not convert `p` to `Float64`, and do not write results into an

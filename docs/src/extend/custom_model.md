@@ -2,11 +2,9 @@
 
 A new surrogate model (SM) type is a subtype of `AbstractSurrogateModel` with one method that turns times, SM parameters and a condition into a prediction matrix.
 
-## When a new type is needed
-
 !!! tierbrief
-    Usually it is not: `CustomSurrogateModel(fn = ...)` wraps any function. Define a type when
-    you want to dispatch on it.
+    A new type is usually not needed: `CustomSurrogateModel(fn = ...)` wraps any function.
+    Define a type when you want to dispatch on it.
 
 !!! tierfull
     [`CustomSurrogateModel`](@ref) already accepts any function of `(t, p, condition)`, with
