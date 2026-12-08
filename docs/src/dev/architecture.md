@@ -32,7 +32,8 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `ext/SmoreBasePhysiCellModelManagerExt.jl` | `CMData` and `CMSample` methods for PCMM objects; loaded with PhysiCellModelManager.jl |
     | `ext/SmoreBasePlotsExt.jl` | plot recipes for `SMFitPlot`, `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions`; loaded with RecipesBase.jl |
     | `test/runtests.jl` | the whole test suite, one `@testset` per feature |
-    | `docs/make.jl`, `docs/tiercheck.jl` | the documentation build and the tier-order check |
+    | `docs/make.jl` | the documentation build; `tierAssets(@__DIR__)` from DocumenterTiers.jl writes the depth selector's `docs/src/assets/tiers.css` and `tiers.js` (both git-ignored) and checks the tier order of every page |
+    | `docs/Project.toml` | the docs environment, with DocumenterTiers.jl next to Documenter.jl |
 
     Naming: exported functions are `camelCase`, internal helpers `_camelCase`, types
     `PascalCase`, files `snake_case.jl`. The accessors `n_times`, `n_variables`,
