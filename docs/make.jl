@@ -8,8 +8,7 @@ using Plots                   # activates SmoreBasePlotsExt, so the recipe docst
 const PCMMExt  = Base.get_extension(SmoreBase, :SmoreBasePhysiCellModelManagerExt)
 const PlotsExt = Base.get_extension(SmoreBase, :SmoreBasePlotsExt)
 using Documenter
-
-include("tiercheck.jl")   # warns when tier blocks on a page are out of order or unknown
+using DocumenterTiers
 
 DocMeta.setdocmeta!(SmoreBase, :DocTestSetup, :(using SmoreBase); recursive=true)
 
@@ -21,7 +20,7 @@ makedocs(;
     format=Documenter.HTML(;
         canonical="https://drbergman-lab.github.io/SmoreBase.jl",
         edit_link="main",
-        assets=["assets/tiers.css", "assets/tiers.js"],
+        assets=tierAssets(@__DIR__),   # also checks the tier blocks of every page
         # The API reference holds every docstring with its doctested example on one page,
         # about 135 KiB, above the default 100 KiB warning size; the 200 KiB error size is kept.
         size_threshold_warn=170 * 2^10,
