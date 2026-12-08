@@ -12,7 +12,7 @@ SmoreBase.jl fits a surrogate model (SM) to the output of a complex model (CM) a
     An SM is a fast model with a few parameters, for example a small system of ordinary
     differential equations, that reproduces the CM output of interest. Fitting the SM at many
     CM parameter sets turns the CM's behaviour into a map from CM parameters to SM parameters
-    with uncertainty, and that map is what the rest of the Smore packages work with.
+    with uncertainty, and that map is what the rest of the Smore.jl packages work with.
 
 ## Where it sits in the pipeline
 
@@ -38,18 +38,18 @@ pkg> add SmoreBase
 
 `add Smore` instead installs [Smore.jl](https://github.com/drbergman-lab/Smore.jl), which brings SmoreBase.jl, SmoreFit.jl and SmoreGSA.jl together (`using Smore` loads all three); SmoreBase.jl can also be installed on its own, as above. Optional packages, added the same way:
 
-- `OrdinaryDiffEq` — needed for `ODESurrogateModel`; see [OrdinaryDiffEq](ext/ode.md).
-- `PhysiCellModelManager` — needed to read PhysiCell output directly; see [PhysiCellModelManager](ext/pcmm.md).
+- `OrdinaryDiffEq` — needed for `ODESurrogateModel`; see [OrdinaryDiffEq.jl](ext/ode.md).
+- `PhysiCellModelManager` — needed to read PhysiCell output directly; see [PhysiCellModelManager.jl](ext/pcmm.md).
 - `Plots` — activates the plot recipes for SmoreBase.jl results; see [Plotting](ext/plotting.md).
 
 ## A first example
 
-Fit logistic growth, with SM parameters `r` and `K`, to CM output at one CM parameter set, and get a CI for each SM parameter.
-
 !!! tierbrief
-    The SM here is the closed-form solution of `du = r·u·(1 − u/K)`, so the example needs no
-    other package. [Getting started](man/getting_started.md) walks through the same steps with
-    an ODE model and several CM parameter sets.
+    Fit logistic growth, with SM parameters `r` and `K`, to CM output at one CM parameter set,
+    and get a CI for each SM parameter. The SM here is the closed-form solution of
+    `du = r·u·(1 − u/K)`, so the example needs no other package.
+    [Getting started](man/getting_started.md) walks through the same steps with an ODE model
+    and several CM parameter sets.
 
 ```@example home
 using SmoreBase
@@ -81,8 +81,8 @@ uq  = quantifyUncertainty(ProfileLikelihood(), problem, fit, 1)
 | Profile the SM parameters and read the CIs | [Profile likelihood and CIs](man/uncertainty.md) |
 | Draw SM parameters and predictions from the profiles | [Sampling SM parameters and predictions](man/sampling.md) |
 | Interpolate CI ends between CM parameter sets | [CI interpolation across CM parameter sets](man/ci_interpolation.md) |
-| Use an ODE model, PhysiCell output, or plots | [OrdinaryDiffEq](ext/ode.md), [PhysiCellModelManager](ext/pcmm.md), [Plotting](ext/plotting.md) |
-| Add your own data type, loss, SM type or UQ method | [Custom CM data types](extend/custom_data.md), [Custom losses](extend/custom_loss.md), [Custom surrogate model types](extend/custom_model.md), [Custom UQ methods](extend/custom_uq.md) |
+| Use an ODE model, PhysiCell output, or plots | [OrdinaryDiffEq.jl](ext/ode.md), [PhysiCellModelManager.jl](ext/pcmm.md), [Plotting](ext/plotting.md) |
+| Add your own data type, loss, SM type, UQ method or CI interpolator | [Custom CM data types](extend/custom_data.md), [Custom losses](extend/custom_loss.md), [Custom surrogate model types](extend/custom_model.md), [Custom UQ methods](extend/custom_uq.md), [Custom CI interpolators](extend/custom_interp.md) |
 | Look up a function or type | [API reference](api.md) |
 
 ## Related packages

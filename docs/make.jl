@@ -17,13 +17,14 @@ makedocs(;
     modules=[SmoreBase, PCMMExt, PlotsExt],
     authors="Daniel Bergman <danielrbergman@gmail.com> and contributors",
     sitename="SmoreBase.jl",
+    repo=Remotes.GitHub("drbergman-lab", "SmoreBase.jl"),
     format=Documenter.HTML(;
         canonical="https://drbergman-lab.github.io/SmoreBase.jl",
         edit_link="main",
         assets=["assets/tiers.css", "assets/tiers.js"],
-        # The API reference holds every docstring with its doctested example on one page.
-        size_threshold_warn=300 * 2^10,
-        size_threshold=600 * 2^10,
+        # The API reference holds every docstring with its doctested example on one page,
+        # about 135 KiB, above the default 100 KiB warning size; the 200 KiB error size is kept.
+        size_threshold_warn=170 * 2^10,
     ),
     pages=[
         "Home" => "index.md",
@@ -37,8 +38,8 @@ makedocs(;
             "CI interpolation across CM parameter sets" => "man/ci_interpolation.md",
         ],
         "Extensions" => [
-            "OrdinaryDiffEq" => "ext/ode.md",
-            "PhysiCellModelManager" => "ext/pcmm.md",
+            "OrdinaryDiffEq.jl" => "ext/ode.md",
+            "PhysiCellModelManager.jl" => "ext/pcmm.md",
             "Plotting" => "ext/plotting.md",
         ],
         "Extending" => [
@@ -46,6 +47,7 @@ makedocs(;
             "Custom losses" => "extend/custom_loss.md",
             "Custom surrogate model types" => "extend/custom_model.md",
             "Custom UQ methods" => "extend/custom_uq.md",
+            "Custom CI interpolators" => "extend/custom_interp.md",
         ],
         "API reference" => "api.md",
         "Developers" => [

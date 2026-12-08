@@ -14,13 +14,6 @@ Profiling gives a confidence interval (CI) for each surrogate model (SM) paramet
     `buildPosterior` and `interpolator` in SmoreGSA.jl's `runSensitivity`, with
     `LinearCIInterp()` as the default in both. You rarely call the interpolation yourself.
 
-    | CM sample | Interpolator | Status |
-    |---|---|---|
-    | [`GridCMSample`](@ref) | [`LinearCIInterp`](@ref) | Implemented: multilinear interpolation on the grid |
-    | [`GridCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
-    | [`ScatteredCMSample`](@ref) | [`LinearCIInterp`](@ref) | Not implemented: throws an error |
-    | [`ScatteredCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
-
     **`RBFCIInterp` in full.** The type is exported, can be constructed with `RBFCIInterp()`,
     and is accepted wherever an [`AbstractCIInterpolator`](@ref) is. No interpolation is
     defined for it. Building an interpolant with it throws
@@ -31,6 +24,13 @@ Profiling gives a confidence interval (CI) for each surrogate model (SM) paramet
     So interpolating CI ends requires CM parameter sets on a regular grid. With a
     `ScatteredCMSample`, the per-set results can still be used, but nothing is available
     between the sets.
+
+| CM sample | Interpolator | Status |
+|---|---|---|
+| [`GridCMSample`](@ref) | [`LinearCIInterp`](@ref) | Implemented: multilinear interpolation on the grid |
+| [`GridCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
+| [`ScatteredCMSample`](@ref) | [`LinearCIInterp`](@ref) | Not implemented: throws an error |
+| [`ScatteredCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
 
 ```@example interp
 using SmoreBase
@@ -109,7 +109,8 @@ round.(lb; digits = 3), round.(ub; digits = 3)
     per end; `reshapeToGrid` places each table column on the grid first. A catch-all method
     throws for every other combination. To add a method, define a subtype of
     `AbstractCIInterpolator` and a `_buildBoundsInterpolant` method for it and for the CM
-    sample type it supports.
+    sample type it supports; [Custom CI interpolators](../extend/custom_interp.md) gives the
+    contract and an example.
 
 !!! tierjournal "2026-11-16 — The interpolant is a named type"
     Decided: `_buildBoundsInterpolant` returns a `CIBoundsInterpolant` struct, not an anonymous
