@@ -1,6 +1,98 @@
 # AGENTS.md — SmoreBase.jl
 
-Operational notes for anyone, human or machine, changing this repository. Workflow rules (design brief, branching, when to commit, naming conventions, definition of done) are in [CLAUDE.md](CLAUDE.md) and are not repeated here. Feature behaviour is specified in [PRD.md](PRD.md).
+Working rules and operational notes for anyone, human or machine, changing this repository.
+
+## Read first
+
+- [README.md](README.md): project overview and **Roadmap** (what remains).
+- [PRD.md](PRD.md): behavioural specification for every feature — acceptance criteria and edge cases.
+
+Start any feature session by reading the relevant PRD entry and the Roadmap section of `README.md`.
+
+## Working rules
+
+### Scope
+
+All SmoreBase feature work belongs here. For work on:
+- CM posterior inference → `SmoreFit.jl`
+- Global sensitivity analysis → `SmoreGSA.jl`
+- Worked examples → `SmoreExamples.jl` (do **not** add model-specific code here)
+
+### Worktree sessions
+
+When the agent's session is launched inside a git worktree (primary working directory ends with `.claude/worktrees/<name>`), **all file reads and writes must use paths rooted at the worktree, not the main repo root.** The main repo may appear as an "Additional working directory" in the environment block — ignore it for file edits.
+
+### Git
+
+Branching rules:
+- Never modify `main` directly.
+- Default base branch is `main` unless specified otherwise.
+- Branch names: `feature/<short-desc>`.
+- After merging, delete the feature branch.
+
+**Never stage or commit without explicit instruction.**
+The human reviews diffs and stages files themselves. Do not run `git add`, `git stage`, or `git commit` unless the human explicitly asks you to. You may run read-only git commands (`git status`, `git diff`, `git log`, `git branch`) freely.
+
+### Required workflow for any change
+
+1. Generate a **design brief** in the assistant response **before any code changes**.
+2. Wait for human approval, then update PRD.md to include the new feature or changes.
+3. Create the feature branch: `git checkout -b feature/<desc>`.
+4. Implement in the feature branch only.
+5. Remove the feature from the [README.md](README.md) Roadmap when it is complete.
+6. Trim PRD.md to reflect the final implementation before merging.
+7. Tell the human the branch is ready; they will review, stage, and commit.
+
+**Design brief template:**
+```
+# Design Brief: [Feature/Refactor Name]
+
+## Motivation
+[1-2 sentences: why is this change needed?]
+
+## Scope
+- **Files affected:** `src/...`
+- **New files:** (if applicable)
+- **Breaking changes:** Yes/No
+
+## Proposed Architecture
+[2-3 paragraphs or diagram]
+
+## Testing Strategy
+- Unit tests for: [list]
+- Integration tests: [if applicable]
+
+## Estimated Effort
+- Lines of code: ~[estimate]
+- Risk level: Low / Medium / High
+```
+
+### Definition of done
+
+A feature is complete when **all** of the following are true:
+
+1. **Tests pass:** `julia --project=. -e 'using Pkg; Pkg.test()'` runs green.
+2. **Docstrings written:** Every exported function has a docstring with description, arguments, return value, and at least one example.
+3. **README updated:** the Roadmap no longer lists the feature.
+4. **PRD reflects reality:** If implementation deviated, update the PRD entry.
+5. **No regressions:** Full test suite has no new failures.
+
+### Naming conventions
+
+- **Functions:** `camelCase` (e.g., `fitSurrogate`, `sampleSMPredictions`)
+  - `camelCase` distinguishes function calls from variable/field names, consistent with ModelManager.jl
+- **Internal helpers:** `_camelCase` prefix (e.g., `_evaluate`, `_buildObjective`, `_computeCI`)
+- **Types / Structs:** `PascalCase` (e.g., `CMData`, `ODESurrogateModel`, `SMFitResult`)
+- **Constants / module-level refs:** `snake_case` for internal refs; `SCREAMING_SNAKE_CASE` for env vars
+- **Files:** `snake_case.jl` (e.g., `cm_data.jl`, `surrogate_model.jl`)
+- **Exported vs internal:** public API exported from `src/SmoreBase.jl`; internal helpers prefixed `_`
+- **Unicode field names:** use mathematical Unicode in structs where unambiguous (e.g., `μ`, `σ`, `Σ` in `CMData`)
+
+### Julia environment
+
+- Always run Julia with `--project=.`
+- Do not edit `Manifest.toml` or add/bump dependencies without explicit approval.
+- `OrdinaryDiffEq`, `RecipesBase` and `PhysiCellModelManager` are weak deps; users must load them explicitly to activate the respective extensions.
 
 ## What the package does
 
@@ -11,15 +103,27 @@ Entry points, all in the single module `SmoreBase` (`src/SmoreBase.jl` holds the
 | Call | File |
 |---|---|
 | `CMData(; mean, sd or cov, times, …)` | `src/types/cm_data.jl` |
+| `ConditionSpec` | `src/types/conditions.jl` |
 | `GridCMSample`, `ScatteredCMSample`, `CMSample` | `src/types/cm_sample.jl` |
 | `ODESurrogateModel`, `CustomSurrogateModel` | `src/types/surrogate_model.jl` (ODE solve in `ext/SmoreBaseOrdinaryDiffEqExt.jl`) |
 | `ParameterPrior`, `GaussianNLL`, `CustomLoss`, `SMFitProblem` | `src/types/parameter_prior.jl`, `src/types/loss.jl`, `src/types/fit_problem.jl` |
 | `fitSurrogate(problem[, P0]; executor, optimOptions)` | `src/fitting/fitting.jl`, `src/fitting/parallel.jl`, `src/fitting/objective.jl` |
 | `quantifyUncertainty(ProfileLikelihood(), problem[, fit][, index])` | `src/profile/profile.jl`, `src/profile/ci.jl` |
+| `AbstractUQMethod`, `ProfileLikelihood(; n_points, confidence_level, bounds)` (settings) | `src/types/uq_method.jl` |
+| `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
 | `sampleSMParameters`, `sampleSMParametersInBounds`, `sampleSMPredictions` | `src/sampling.jl` |
 | `LinearCIInterp`, `_buildBoundsInterpolant` | `src/types/ci_interp.jl` |
 | `CMData(trial)`, `CMSample(trial)` for PhysiCellModelManager.jl | `ext/SmoreBasePhysiCellModelManagerExt.jl` |
 | Plot recipes | `ext/SmoreBasePlotsExt.jl`, `src/plots/fit_recipe.jl` |
+
+Integration:
+
+- Package entrypoint: `src/SmoreBase.jl` — add `include(...)` and update `export` when adding new source files
+- ODE extension: `ext/SmoreBaseOrdinaryDiffEqExt.jl` — activated by `using OrdinaryDiffEq`
+- PCMM extension: `ext/SmoreBasePhysiCellModelManagerExt.jl` — adds `CMData(::AbstractTrial)` / `CMSample(::AbstractTrial)` methods; all PCMM-specific code stays in the extension (nothing in `src/`)
+- Plots extension: `ext/SmoreBasePlotsExt.jl` — activated by loading `RecipesBase` (or any Plots.jl backend)
+- No Makie extension: Makie users build figures directly from the result types (see `docs/src/ext/plotting.md`). Do not reintroduce a Makie extension — see PRD.md (Plotting) for the rationale.
+- `SMFitPlot` struct lives in `src/plots/fit_recipe.jl` (main package, not an extension) so the Plots extension can dispatch on it
 
 The full module map, the data flow through `fitSurrogate` and `quantifyUncertainty`, and a table of where to make each kind of change are in `docs/src/dev/architecture.md`.
 
@@ -52,7 +156,7 @@ A clean docs build prints no warning other than `Skipping deployment` (and depre
 - `_computeLoss` takes an `AbstractCMDataSlice`, never unsliced data.
 - The fitted value is always one of a profile's values; the plot recipe and `_computeCI` start from `argmax(log_likelihoods)`.
 - Field names and order of `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult` and `CIBoundsInterpolant` are used by SmoreFit.jl, SmoreGSA.jl and by JLD2 files saved from them.
-- ThreadsX.jl and Distributed are not dependencies, weak or strong (the weak dependencies are listed in CLAUDE.md): `_resolveExecutor` looks them up among the loaded modules when `executor = :threads` or `:distributed` is used.
+- ThreadsX.jl and Distributed are not dependencies, weak or strong (the weak dependencies are listed under "Julia environment" above): `_resolveExecutor` looks them up among the loaded modules when `executor = :threads` or `:distributed` is used.
 
 ## Documentation layout
 
