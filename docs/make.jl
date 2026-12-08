@@ -9,7 +9,7 @@ const PCMMExt  = Base.get_extension(SmoreBase, :SmoreBasePhysiCellModelManagerEx
 const PlotsExt = Base.get_extension(SmoreBase, :SmoreBasePlotsExt)
 using Documenter
 
-include("journal.jl")   # regenerates docs/src/dev/journal.md and checks tier order
+include("tiercheck.jl")   # warns when tier blocks on a page are out of order or unknown
 
 DocMeta.setdocmeta!(SmoreBase, :DocTestSetup, :(using SmoreBase); recursive=true)
 
@@ -52,7 +52,6 @@ makedocs(;
         "API reference" => "api.md",
         "Developers" => [
             "Architecture" => "dev/architecture.md",
-            "Journal" => "dev/journal.md",
         ],
     ],
     checkdocs=:exports,
