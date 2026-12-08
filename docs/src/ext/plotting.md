@@ -2,6 +2,22 @@
 
 Loading Plots.jl gives a `plot` recipe for the fit, the profiles and the sampled predictions.
 
+## Loading the recipes
+
+!!! tierbrief
+    Install Plots.jl with `pkg> add Plots` and load it next to SmoreBase.jl. Then call `plot`
+    on a result. The code below builds the fit, profiles and predictions that the figures on
+    this page show.
+
+!!! tierfull
+    The recipes are in the package extension `SmoreBasePlotsExt`. It is written against
+    RecipesBase.jl, which Plots.jl loads, so SmoreBase.jl itself does not depend on a plotting
+    package. Because these are ordinary Plots.jl recipes, the usual attributes pass through:
+    `plot(uq[1]; legend = :bottomright, size = (900, 300))`.
+
+    There is no extension for Makie.jl. Every result type has plain fields, listed with each
+    figure below, from which a figure can be built in any plotting package.
+
 ```@example plotting
 using SmoreBase, Plots, Random
 
@@ -20,21 +36,6 @@ uq      = quantifyUncertainty(method, problem, fit)
 samples = sampleSMPredictions(problem, uq[2]; nSamples = 200, rng = MersenneTwister(1))
 nothing # hide
 ```
-
-## Loading the recipes
-
-!!! tierbrief
-    Install Plots.jl with `pkg> add Plots` and load it next to SmoreBase.jl. Then call `plot`
-    on a result.
-
-!!! tierfull
-    The recipes are in the package extension `SmoreBasePlotsExt`. It is written against
-    RecipesBase.jl, which Plots.jl loads, so SmoreBase.jl itself does not depend on a plotting
-    package. Because these are ordinary Plots.jl recipes, the usual attributes pass through:
-    `plot(uq[1]; legend = :bottomright, size = (900, 300))`.
-
-    There is no extension for Makie.jl. Every result type has plain fields, listed with each
-    figure below, from which a figure can be built in any plotting package.
 
 !!! tierdev
     The recipes are in `ext/SmoreBasePlotsExt.jl`, activated by RecipesBase.jl. `SMFitPlot` is
