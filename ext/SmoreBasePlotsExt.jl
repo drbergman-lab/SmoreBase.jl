@@ -55,10 +55,10 @@ end
 """
     plot(result::SMFitResult)
 
-Diagnostic scatter of fitted SM parameter values across all param sets.
+Diagnostic scatter of the fitted SM parameter values across all CM parameter sets.
 
-One subplot per SM parameter. X-axis: param set index (1…n_cm_param_sets);
-Y-axis: fitted parameter value. Points are colored by convergence status:
+One subplot per SM parameter. X-axis: index of the CM parameter set (1…n_cm_param_sets);
+Y-axis: fitted parameter value. Points are colored by the `converged` flag:
 - Blue (`#0072B2`) — converged
 - Orange (`#D55E00`) — not converged
 
@@ -233,7 +233,7 @@ automatically.
 # Example
 ```julia
 using Plots
-samples = sampleSMPredictions(sm, uq_result; nSamples=200)
+samples = sampleSMPredictions(problem, uq_result; nSamples=200)
 plot(samples)
 plot(samples; band_quantile=0.8)
 ```

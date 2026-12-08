@@ -1,31 +1,48 @@
 """
-    SMFitProblem
+    SMFitProblem(sm, data, prior; loss = GaussianNLL())
+    SMFitProblem(sm, data, prior, loss)
 
-Bundles the four ingredients of a surrogate-model fitting problem: the model,
-the training data, the parameter prior, and the loss function.
+The four parts of a surrogate model (SM) fitting problem in one object: the SM, the complex
+model (CM) data, the prior on the SM parameters, and the loss.
 
-Pass one `SMFitProblem` to `fitSurrogate`, `quantifyUncertainty`, and `sampleSMPredictions`
-instead of threading `sm`, `data`, `prior`, and `loss` through each call.
-Experimental conditions are derived automatically from the data via `_conditions`.
+Pass one `SMFitProblem` to [`fitSurrogate`](@ref), [`quantifyUncertainty`](@ref) and
+[`sampleSMPredictions`](@ref). The experimental conditions are read from the data.
 
 # Fields
-- `sm` — surrogate model to fit
-- `data` — CM summary statistics
-- `prior` — SM parameter prior (bounds + names)
-- `loss` — objective function (default: `GaussianNLL()`)
+- `sm` — the SM to fit, an [`AbstractSurrogateModel`](@ref)
+- `data` — the CM output, an [`AbstractCMData`](@ref)
+- `prior` — the [`ParameterPrior`](@ref) on the SM parameters (prior range and names)
+- `loss` — the loss, an [`AbstractLoss`](@ref) (default `GaussianNLL()`)
 
-With `GaussianNLL` and no full covariance, every `σ` in a `CMData` must be positive and finite;
-otherwise the constructor throws an `ArgumentError` (the likelihood would be infinite or `NaN`).
-Zero or undefined SDs arise from e.g. t = 0, where all replicates agree, or a single replicate.
-Drop those entries from the data, or use a `CustomLoss` that does not divide by `σ`.
+With [`GaussianNLL`](@ref) and no covariance, every `σ` in a [`CMData`](@ref) must be positive
+and finite; otherwise the constructor throws an `ArgumentError` (the likelihood would be infinite
+or `NaN`). Zero or undefined standard deviations arise, for example, at t = 0, where all
+replicates agree, or from a single replicate. Drop those entries from the data, or use a
+[`CustomLoss`](@ref) that does not divide by `σ`.
 
 # Example
-```julia
-problem = SMFitProblem(sm, data, prior)                        # GaussianNLL by default
-problem = SMFitProblem(sm, data, prior; loss = CustomLoss(fn))
-result  = fitSurrogate(problem, P0)
-uq      = quantifyUncertainty(ProfileLikelihood(), problem, result, 1)   # single cm_param_set
-samples = sampleSMPredictions(problem, uq)
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
+
+julia> problem.loss
+GaussianNLL()
+
+julia> fit = fitSurrogate(problem);
+
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, fit, 1);
+
+julia> samples = sampleSMPredictions(problem, uq; nSamples = 10);
+
+julia> size(samples.predictions)
+(11, 1, 10)
 ```
 """
 struct SMFitProblem
@@ -44,7 +61,17 @@ end
 SMFitProblem(sm, data, prior; loss::AbstractLoss = GaussianNLL()) =
     SMFitProblem(sm, data, prior, loss)
 
-# Check that `data` can be scored by `loss` before any fitting starts. Default: no constraint.
+"""
+    _validateLossData(loss::AbstractLoss, data::AbstractCMData) -> nothing
+
+Check that `data` can be scored by `loss`, before any fitting starts. Called by the
+[`SMFitProblem`](@ref) constructor. Return `nothing` when the data are acceptable and throw
+(an `ArgumentError`, by convention) when they are not.
+
+The default accepts every combination. The one built-in check is for `GaussianNLL` with a
+`CMData` that has no covariance: every `σ` must be finite and positive. A custom loss or data
+type can add a method to reject data early.
+"""
 _validateLossData(::AbstractLoss, ::AbstractCMData) = nothing
 
 function _validateLossData(::GaussianNLL, data::CMData)

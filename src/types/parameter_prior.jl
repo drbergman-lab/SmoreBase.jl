@@ -1,23 +1,53 @@
 """
+    ParameterPrior(lower, upper; names = ["p1", "p2", …])
     ParameterPrior(distributions, names)
-    ParameterPrior(lower, upper; names)
 
-Prior distributions over SM parameters — one `UnivariateDistribution` per parameter.
-Box bounds are represented as `Uniform(lb, ub)`.
+The prior on the surrogate model (SM) parameters: one univariate distribution and one name per
+parameter. `length(prior)` is the number of parameters.
 
-Optimization bounds are derived via `_lowerBounds` and `_upperBounds`.
+- `ParameterPrior(lower, upper; names)` takes the two ends of the prior range of each parameter
+  and stores `Uniform(lower[i], upper[i])`. Every `lower[i]` must be strictly less than
+  `upper[i]`, and the two vectors must have the same length; otherwise an `ArgumentError` is
+  thrown.
+- `ParameterPrior(distributions, names)` takes one `Distributions.UnivariateDistribution` per
+  parameter, and `names` as a `Vector{String}` (positional, no default).
+
+Fitting and profiling use two things from each distribution. Its support (`minimum` and
+`maximum`) is the prior range: the bounds of the optimization in [`fitSurrogate`](@ref) and the
+range swept by [`ProfileLikelihood`](@ref). Its median is the default starting value of the fit.
+The density itself does not enter the fit, which maximizes the likelihood alone. Give every
+distribution a bounded support (`Uniform`, or `truncated(...)`): profiling throws an
+`ArgumentError` when a range end is infinite.
+
+# Fields
+- `distributions` — one `UnivariateDistribution` per SM parameter
+- `names` — the SM parameter names
 
 # Examples
-```julia
-# Box bounds shorthand
-prior = ParameterPrior([0.0, 0.0], [2.0, 10.0]; names=["r", "K"])
+```jldoctest
+julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
 
-# Custom priors
+julia> length(prior), prior.names
+(2, ["r", "K"])
+
+julia> extrema(prior.distributions[1])   # the prior range of r
+(0.01, 2.0)
+```
+
+One distribution per parameter (this form needs `using Distributions`):
+
+```julia
+using Distributions
 prior = ParameterPrior(
     [truncated(Normal(1.0, 0.5), 0.0, 2.0), Uniform(1.0, 20.0)],
     ["r", "K"],
 )
 ```
+
+!!! tierdev
+    The bounds are read with the internal `SmoreBase._lowerBounds(prior)` and
+    `SmoreBase._upperBounds(prior)`. Neither constructor checks that `names` has one entry per
+    distribution.
 """
 struct ParameterPrior
     distributions::Vector{<:UnivariateDistribution}
