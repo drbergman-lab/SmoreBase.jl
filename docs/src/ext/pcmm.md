@@ -54,12 +54,6 @@ cm_sample = CMSample(sampling)
     plain `simulation_id => series` pairs and makes no database calls, which is how the test
     suite covers it without a PhysiCell project.
 
-!!! tierjournal "2026-11-14 — CM data straight from PCMM output"
-    Decided: an opt-in extension on PhysiCellModelManager.jl 0.6 adds methods to the existing
-    `CMData` and `CMSample`, with one CM parameter set per monad. All PCMM code stays in the
-    extension. Deferred: fitting to individual runs instead of mean and standard deviation,
-    non-population observables, and more than one condition per call.
-
 ## What `CMData` accepts
 
 !!! tierbrief

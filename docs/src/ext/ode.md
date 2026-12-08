@@ -28,10 +28,6 @@ nothing # hide
     `SmoreBase._evaluate(::ODESurrogateModel, t, p, condition)`. The fallback `_evaluate` in
     `src/types/surrogate_model.jl` produces the "Load OrdinaryDiffEq first" error.
 
-!!! tierjournal "2026-05-19 — OrdinaryDiffEq.jl as a weak dependency"
-    Decided: the ODE solve lives in a package extension. OrdinaryDiffEq.jl is a large
-    dependency, and users whose SM is a plain function should not pay for it.
-
 ## An ODE surrogate model
 
 !!! tierbrief
@@ -115,15 +111,3 @@ fit2  = fitSurrogate(SMFitProblem(sm2, data2, prior))
 
 round.(fit2.parameters; digits = 2)
 ```
-
-!!! tierjournal "2026-06-15 — The pre-processor applies to ODE models too"
-    Problem: the extension never called the pre-processor, so a `pre_processor` on an
-    `ODESurrogateModel` was silently ignored. Decided: apply it first, before the solve, as for
-    function-defined SMs. A test checks that doubling the rate in a pre-processor gives faster
-    growth.
-
-!!! tierjournal "2026-07-02 — t0 is a field of the model"
-    Problem: the solve started at the first requested time, so `y0` was silently anchored at
-    the first observation whenever that was not time 0. Decided: a `t0` field, default 0, set
-    in the constructor. It could not be an argument of the evaluation call, whose signature is
-    fixed across the extension boundary.

@@ -44,20 +44,6 @@ nothing # hide
     `RecipesBase.apply_recipe(Dict{Symbol,Any}(), object)` on each type, which exercises a
     recipe without a plotting backend.
 
-!!! tierjournal "2026-05-21 — Recipes in an extension, SMFitPlot in the main package"
-    Decided: RecipesBase.jl is a weak dependency and the recipes live in `SmoreBasePlotsExt`.
-    The `SMFitPlot` wrapper stays in the main package: a user constructs it before calling
-    `plot`, and should not need a plotting package loaded to do so.
-
-!!! tierjournal "2026-06-24 — No Makie extension"
-    Problem: the Makie extension shipped `plot(result) -> Figure` methods that fixed the figure,
-    axes and legend, so users could not change legend position, scales, limits or layout.
-    Rejected: adding keyword arguments one by one; and Makie recipes, which defined inside an
-    extension put their plotting functions out of reach of `using SmoreBase` unless stubs are
-    declared and exported from the main package.
-    Decided: remove the extension and document the fields instead. The extension added
-    convenience, not capability. Do not reintroduce it.
-
 ## The fit over the CM data: `SMFitPlot`
 
 !!! tierbrief

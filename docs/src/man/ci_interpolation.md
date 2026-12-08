@@ -47,12 +47,6 @@ for (sample, method) in ((GridCMSample([0.4, 0.6, 0.8]), RBFCIInterp()),
 end
 ```
 
-!!! tierjournal "2026-05-24 — CM samples and CI interpolators live in SmoreBase.jl"
-    Decided: `AbstractCIInterpolator`, `LinearCIInterp`, `RBFCIInterp` and
-    `_buildBoundsInterpolant` moved here from SmoreGSA.jl, together with the new CM sample
-    types, so that SmoreGSA.jl and SmoreFit.jl use one implementation. Interpolations.jl became
-    a dependency.
-
 ## Multilinear interpolation on a grid
 
 !!! tierbrief
@@ -111,8 +105,3 @@ round.(lb; digits = 3), round.(ub; digits = 3)
     `AbstractCIInterpolator` and a `_buildBoundsInterpolant` method for it and for the CM
     sample type it supports; [Custom CI interpolators](../extend/custom_interp.md) gives the
     contract and an example.
-
-!!! tierjournal "2026-11-16 — The interpolant is a named type"
-    Decided: `_buildBoundsInterpolant` returns a `CIBoundsInterpolant` struct, not an anonymous
-    function, so that results that store it (SmoreFit.jl's posterior result) can be saved and
-    loaded with JLD2 under a stable type name.

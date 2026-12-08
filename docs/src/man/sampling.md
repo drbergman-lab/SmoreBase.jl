@@ -111,8 +111,3 @@ band(i) = round.(quantile(samples.predictions[i, 1, :], [0.05, 0.5, 0.95]); digi
     Any [`SMUQResult`](@ref) subtype works here if it has a `sampleSMParameters` method and
     either a `times` field or a method of `SmoreBase._predictionTimes`; see
     [Custom UQ methods](../extend/custom_uq.md).
-
-!!! tierjournal "2026-05-19 — Prediction sampling is not sensitivity analysis"
-    Decided: sampling SM predictions from the profile results is propagation of SM parameter
-    uncertainty, so it lives here as a utility and not in SmoreGSA.jl. In its first version it
-    evaluates the first condition only; sampling across conditions was deferred.

@@ -58,15 +58,6 @@ nothing # hide
     `_buildObjective` (`src/fitting/objective.jl`). `_validateLossData` has no method for
     `CustomLoss`, which is why no data check runs.
 
-!!! tierjournal "2026-05-22 — The loss receives a slice, not the whole container"
-    Decided: the function's signature is `fn(prediction, data_slice, condition_idx)`. It had
-    also taken the index of the CM parameter set and the full data; the slice removes both.
-
-!!! tierjournal "2026-06-22 — One way to customize the loss"
-    Decided: the unused `custom_error_fn` field on the SM types was removed. It was documented
-    as replacing the default loss, but nothing read it. A custom loss is a `CustomLoss` passed
-    to `SMFitProblem`.
-
 ## Using it
 
 !!! tierbrief

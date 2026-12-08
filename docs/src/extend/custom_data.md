@@ -67,15 +67,6 @@ When complex model (CM) output does not fit a `CMData`, define your own subtype 
     copies, of anything indexed by CM parameter set, and pass shared arrays such as the time
     grid as they are.
 
-!!! tierjournal "2026-05-22 — Slice the data at the CM parameter set"
-    Decided: `AbstractCMDataSlice <: AbstractCMData`, with `CMDataSlice` holding views. The
-    objective and the loss receive only the slice of the CM parameter set being fitted; they
-    had been handed the whole container plus an index they had no business knowing. The loss
-    reads a slice through `_mean`, `_sd` and `_cov`, so a custom slice type is free to name its
-    fields as it likes.
-    Rejected: turning the result types into arrays of per-set structs; the matrix layout suits
-    numerical work.
-
 ## A worked example
 
 !!! tierbrief

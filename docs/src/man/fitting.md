@@ -75,11 +75,6 @@ from_matrix  = fitSurrogate(problem, [0.3 4.5; 0.5 4.5; 0.9 4.5])
 from_medians.initial_parameters[1, :], from_vector.initial_parameters[1, :], from_matrix.initial_parameters[1, :]
 ```
 
-!!! tierjournal "2026-07-02 — Default starting values are the prior medians"
-    Decided: `fitSurrogate(problem)` starts from `median.(problem.prior.distributions)`. The
-    median is a sensible central value for any univariate distribution, not only a uniform one.
-    The vector form existed already; the no-argument form calls it.
-
 ## Running the fits in parallel: `executor`
 
 !!! tierbrief
@@ -129,11 +124,6 @@ custom.parameters ≈ serial.parameters
     `Base.loaded_modules` for the module by name at call time, which is why neither package is
     a dependency of SmoreBase.jl, and why the error for a missing package is raised only when
     the executor is used.
-
-!!! tierjournal "2026-07-02 — One executor keyword for fitting and profiling"
-    Decided: `quantifyUncertainty` reuses `_resolveExecutor`, and when it runs the fit itself
-    the same executor serves both stages. Rejected: separate keywords for the two stages; a
-    caller who wants threads for profiling wants them for the much cheaper fit too.
 
 ## Optimizer options
 

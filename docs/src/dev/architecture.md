@@ -32,7 +32,7 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `ext/SmoreBasePhysiCellModelManagerExt.jl` | `CMData` and `CMSample` methods for PCMM objects; loaded with PhysiCellModelManager.jl |
     | `ext/SmoreBasePlotsExt.jl` | plot recipes for `SMFitPlot`, `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions`; loaded with RecipesBase.jl |
     | `test/runtests.jl` | the whole test suite, one `@testset` per feature |
-    | `docs/make.jl`, `docs/journal.jl` | the documentation build and the journal collector |
+    | `docs/make.jl`, `docs/tiercheck.jl` | the documentation build and the tier-order check |
 
     Naming: exported functions are `camelCase`, internal helpers `_camelCase`, types
     `PascalCase`, files `snake_case.jl`. The accessors `n_times`, `n_variables`,
@@ -129,10 +129,3 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
 
     Every new exported name needs a docstring and an entry in `docs/src/api.md`; the
     documentation build fails otherwise (`checkdocs = :exports`).
-
-!!! tierjournal "2026-12-07 — Documentation in tiers"
-    Decided: the documentation is one Documenter.jl site with a reader-selectable depth (Code,
-    Brief, Full, Dev, Journal), dated design notes written next to what they concern and
-    collected into the Journal page by `docs/journal.jl`, and an `AGENTS.md` at the repository
-    root. The home page no longer lists every docstring; the API reference does, grouped by
-    topic.

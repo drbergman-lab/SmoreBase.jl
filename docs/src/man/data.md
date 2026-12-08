@@ -46,16 +46,6 @@ data = CMData(mean = μ, sd = fill(0.05, size(μ)), times = t, cm_param_sets = 3
     shapes are compared. The element type is `float(eltype(μ))`, and `times` is converted to
     the same type.
 
-!!! tierjournal "2026-05-19 — Complex model, not agent-based model"
-    Decided: types, fields and documentation say "complex model (CM)". In every use so far the
-    CM is an agent-based model, but nothing in the package depends on that.
-
-!!! tierjournal "2026-07-02 — param_set became cm_param_set"
-    Decided: every name that referred to a CM parameter set carries `cm_` (`n_cm_param_sets`,
-    `cm_param_sets`, `cm_param_set_labels`). Fitting and profiling talk about CM parameter sets
-    and SM parameters in the same breath, and "param_set" alone did not say which was meant.
-    Accepted as a breaking change before 1.0.
-
 ### Which dimension is which
 
 !!! tierbrief
@@ -166,17 +156,6 @@ from_values.params
     lengths and that rows are unique. Consumers locate a row on the grid by value
     (`_gridIndices`, via `searchsortedfirst`), never by position.
 
-!!! tierjournal "2026-07-02 — CM parameter names live on the CM sample"
-    Decided: `GridCMSample` and `ScatteredCMSample` carry `names`, with `"cm_1", …` as default.
-    Why: SmoreFit.jl's `buildPosterior` needed a whole `ParameterPrior` only to read the names.
-    SmoreGSA.jl keeps its separate CM prior, which it needs for sampling.
-
-!!! tierjournal "2026-07-02 — GridCMSample from one vector per CM parameter"
-    Decided: `GridCMSample(axes...)` builds the matrix from the values, validating only that
-    each vector has unique values, and that at least one vector is given.
-    Rejected: matching the row order of the matrix examples (last CM parameter fastest). Row
-    order was never part of the contract, because consumers find rows by value.
-
 ### Row order of a grid built from values
 
 !!! tierbrief
@@ -267,12 +246,3 @@ round.(fit.parameters; digits = 2)
     condition `k` it calls `_evaluate(sm, times, p, conditions[k])` and adds
     `_computeLoss(loss, prediction, slice, k)`. The conditions come from
     `SmoreBase._conditions(data)`.
-
-!!! tierjournal "2026-05-19 — Conditions are labels only"
-    Decided: `ConditionSpec` wraps a `Vector{String}`; the SM encodes the numeric effect of each
-    condition. This removed a planned matrix of condition values from the type.
-
-!!! tierjournal "2026-06-15 — pre_processor takes (p, condition)"
-    Decided: the documented signature is `(p, condition) -> (p_new, condition_new)`, matching
-    what the code calls. The docstrings had shown a three-argument form with `t`, which would
-    have thrown a `MethodError`. No use of the pre-processor needed `t`.

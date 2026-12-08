@@ -40,13 +40,6 @@ round.(sm.fn([0.0, 10.0, 50.0], [0.6, 4.0], "c1"); digits = 3)   # [n_times × n
     function for evaluating an SM. A new SM type needs only an `_evaluate` method; see
     [Custom surrogate model types](../extend/custom_model.md).
 
-!!! tierjournal "2026-07-06 — One CustomSurrogateModel for every function-defined SM"
-    Decided: `AnalyticalSurrogateModel` and `CustomSolverSurrogateModel` merged into
-    `CustomSurrogateModel`. Once the solver type's `y0` field was seen to be passed straight
-    back to the user's function, the two types were structurally the same, and "Analytical" was
-    a poor name for a numerical PDE solve. No deprecation aliases: before 1.0, and every call
-    site was touched anyway.
-
 ### Pre- and post-processors
 
 !!! tierbrief
@@ -108,11 +101,6 @@ median.(by_range.distributions), round.(median.(by_distribution.distributions); 
     `names` has one entry per distribution; the range constructor checks only that `lower` and
     `upper` have equal length and that each lower end is below its upper end.
 
-!!! tierjournal "2026-05-19 — ParameterBounds generalized to ParameterPrior"
-    Decided: a vector of univariate distributions, with box bounds as `Uniform(lb, ub)` and a
-    convenience constructor from two vectors. Why: the same type then serves wherever a
-    distribution over parameters is needed downstream, not only bounds.
-
 ## Losses
 
 !!! tierbrief
@@ -150,18 +138,9 @@ typeof(default_problem.loss), typeof(custom_problem.loss) <: CustomLoss
     `_computeLoss(loss, prediction, slice, k)` in `src/types/loss.jl` dispatches on the loss
     type. The independent-noise branch is a single loop with no temporary arrays and is
     type-stable on a `CMDataSlice`; a prediction whose size differs from the data's throws
-    `DimensionMismatch`.
-
-!!! tierjournal "2026-05-19 — No separate weighted-least-squares loss"
-    Decided: `GaussianNLL` only. Rejected: a `WeightedSSE` type, which is the same loss without
-    the log term when `σ` does not depend on the parameters; two types would have invited
-    confusion. Anything else goes through `CustomLoss`.
-
-!!! tierjournal "2026-11-16 — GaussianNLL without allocations"
-    Decided: `CMDataSlice` carries its array types as type parameters and the independent-noise
-    loss is one loop. A call went from about 2.1 µs and 2 KB to about 17 ns and 0 B. The loop
-    sums sequentially, so on conditions with 16 or more entries the value can differ from a
-    pairwise `sum` in the last bits.
+    `DimensionMismatch`. The loop adds its terms one at a time, so its value can differ in the
+    last bits from `sum` over the same terms, which may reorder the additions: compare the two
+    with `≈`. The test suite checks that the call allocates nothing.
 
 ## Bundling it all: `SMFitProblem`
 
@@ -193,13 +172,3 @@ end
     The check is `_validateLossData(loss, data)` in `src/types/fit_problem.jl`. Its fallback
     accepts everything, so custom data types and custom losses are not checked; add a method
     to validate your own combination.
-
-!!! tierjournal "2026-05-22 — One problem object for model, data, prior and loss"
-    Decided: `SMFitProblem` bundles the four inputs. Why: profiling had hard-coded the default
-    loss and silently ignored a custom loss used for the fit. Rejected: storing the loss in the
-    fit result (it is an input, like the model and the data), and adding a loss argument to the
-    profiling call (the two calls could still disagree).
-
-!!! tierjournal "2026-11-14 — SMFitProblem rejects unusable standard deviations"
-    Decided: with `GaussianNLL`, any `σ` that is not positive and finite is an `ArgumentError`
-    at construction. Such data used to give an infinite or `NaN` likelihood without a message.

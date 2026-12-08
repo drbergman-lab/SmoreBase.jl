@@ -52,14 +52,6 @@ length(uq_all), typeof(uq_one) <: ProfileLikelihoodResult, length(uq_some)
     method calls the vector method with `1:n_cm_param_sets(problem.data)`. Each method has one
     return type.
 
-!!! tierjournal "2026-07-02 — Three methods, method argument first"
-    Decided: separate methods for no index, one index and a vector of indices, with the UQ
-    method as the first argument (the extension point for other methods).
-    Rejected: one method with `cm_param_set_index::Union{Int,Colon} = 1`, which returns two
-    different types from one signature; and an explicit `:` method, redundant with the no-index
-    call.
-    Why batch at all: callers with several CM parameter sets were writing the same loop.
-
 ### Without fitting first
 
 !!! tierbrief
@@ -113,15 +105,6 @@ curve = quantifyUncertainty(ProfileLikelihood(n_points = 11), problem, fit, 2).p
     With `frac_left = (mle − lb) / (ub − lb)`, the number of values left of the fitted value is
     `round(frac_left * (n_points − 1))`, clamped to `1 … n_points − 2`. The limits on
     `n_points` are `@assert`s, so a violation is an `AssertionError`.
-
-!!! tierjournal "2026-05-20 — The fitted value is always a profile value"
-    Problem: a regular grid from one end of the range to the other almost never contains the
-    fitted value. For a sharply identified parameter the log-likelihood could drop below the
-    threshold within one step, no grid point was above it, and both CI sides were reported as
-    open for a parameter that was in fact well identified.
-    Decided: include the fitted value and split the remaining points in proportion to the
-    distance to each end. Rejected: an equal split, which wastes points when the fitted value
-    is near one end.
 
 ## How a CI end is found
 
@@ -234,10 +217,6 @@ inside(c)   = count(v -> c.ci_lower <= v <= c.ci_upper, c.profile_values)
     `n_points`, `confidence_level` and `bounds` that produced it. SmoreFit.jl reads them from
     there.
 
-!!! tierjournal "2026-11-16 — Results record the settings that produced them"
-    Decided: `ProfileLikelihoodResult` has a required `method` field. A result assembled by
-    hand must supply the settings too.
-
 ## Another confidence level
 
 !!! tierbrief
@@ -267,9 +246,3 @@ quiet    = quantifyUncertainty(method, problem, fit, 1)
 setDegenerateCIWarnings(previous)
 nothing # hide
 ```
-
-!!! tierjournal "2026-11-12 — Warn on degenerate CIs, every time"
-    Decided: `_computeCI` warns on a `NaN` end or zero width, with no limit on repeats, and
-    `setDegenerateCIWarnings` silences it globally. Why here: downstream code such as
-    SmoreFit.jl's box-overlap score treats such a CI as zero volume, so the warning is raised
-    where every caller of `quantifyUncertainty` sees it.
