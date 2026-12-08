@@ -92,7 +92,7 @@ problem = SMFitProblem(sm, data, prior; loss = loss)
 method  = ProfileLikelihood(n_points = 41, bounds = ParameterPrior([0.4, 3.0], [0.8, 5.0]))
 curve   = quantifyUncertainty(method, problem, laplace_fit, 1).profiles[1]
 
-curve.parameter_name, round(curve.ci_lower; digits = 3), round(curve.ci_upper; digits = 3)
+curve.parameter_name, curve.ci_lower, curve.ci_upper
 ```
 
 ## A loss type of your own

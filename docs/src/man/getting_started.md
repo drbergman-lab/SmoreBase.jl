@@ -106,7 +106,7 @@ method = ProfileLikelihood(n_points = 41, bounds = ParameterPrior([0.3, 3.5], [0
 uq     = quantifyUncertainty(method, problem, fit)
 
 [(cm_param_set = data.cm_param_set_labels[i], parameter = curve.parameter_name,
-  ci_lower = round(curve.ci_lower; digits = 3), ci_upper = round(curve.ci_upper; digits = 3))
+  ci_lower = curve.ci_lower, ci_upper = curve.ci_upper)
  for i in eachindex(uq) for curve in uq[i].profiles]
 ```
 
@@ -125,8 +125,8 @@ uq     = quantifyUncertainty(method, problem, fit)
 ```@example gs
 samples = sampleSMPredictions(problem, uq[1]; nSamples = 200, rng = MersenneTwister(2))
 final   = samples.predictions[end, 1, :]
-(size = size(samples.predictions), median = round(median(final); digits = 2),
- low = round(quantile(final, 0.05); digits = 2), high = round(quantile(final, 0.95); digits = 2))
+(size = size(samples.predictions), median = median(final),
+ low = quantile(final, 0.05), high = quantile(final, 0.95))
 ```
 
 ## Where the results go next

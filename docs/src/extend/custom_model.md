@@ -70,5 +70,5 @@ fit     = fitSurrogate(problem)
 method  = ProfileLikelihood(n_points = 41, bounds = ParameterPrior([0.2], [0.4]))
 curve   = quantifyUncertainty(method, problem, fit, 1).profiles[1]
 
-round(fit.parameters[1, 1]; digits = 3), round(curve.ci_lower; digits = 3), round(curve.ci_upper; digits = 3)
+fit.parameters[1, 1], curve.ci_lower, curve.ci_upper
 ```

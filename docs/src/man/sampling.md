@@ -47,9 +47,9 @@ draws = sampleSMParameters(uq; nSamples = 500, rng = MersenneTwister(1))
 
 curve = uq.profiles[1]   # r
 (size      = size(draws),
- ci        = (round(curve.ci_lower; digits = 3), round(curve.ci_upper; digits = 3)),
- in_ci     = round(count(v -> curve.ci_lower <= v <= curve.ci_upper, draws[1, :]) / 500; digits = 2),
- r_extrema = round.(extrema(draws[1, :]); digits = 3))
+ ci        = (curve.ci_lower, curve.ci_upper),
+ in_ci     = count(v -> curve.ci_lower <= v <= curve.ci_upper, draws[1, :]) / 500,
+ r_extrema = extrema(draws[1, :]))
 ```
 
 !!! tierdev

@@ -145,7 +145,7 @@ round.(scaled_fit.parameters; digits = 2), round.(plain_fit.parameters; digits =
 problem = SMFitProblem(sm, data, prior)
 uq      = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, scaled_fit, 1)
 
-n_times(data), n_conditions(data), round(uq.profiles[1].ci_lower; digits = 2), round(uq.profiles[1].ci_upper; digits = 2)
+n_times(data), n_conditions(data), uq.profiles[1].ci_lower, uq.profiles[1].ci_upper
 ```
 
 ## With a custom loss instead of the accessors

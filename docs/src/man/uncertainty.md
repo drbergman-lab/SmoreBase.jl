@@ -136,9 +136,9 @@ curve = quantifyUncertainty(ProfileLikelihood(n_points = 11), problem, fit, 2).p
 ```@example uq
 curve = uq_one.profiles[1]   # r at the second CM parameter set
 
-(ci_lower  = round(curve.ci_lower; digits = 4),
- ci_upper  = round(curve.ci_upper; digits = 4),
- drop      = round(curve.reference_ll - curve.threshold; digits = 2),
+(ci_lower  = curve.ci_lower,
+ ci_upper  = curve.ci_upper,
+ drop      = curve.reference_ll - curve.threshold,
  values_in_ci = count(v -> curve.ci_lower <= v <= curve.ci_upper, curve.profile_values))
 ```
 
@@ -205,7 +205,7 @@ early_uq    = quantifyUncertainty(ProfileLikelihood(n_points = 21),
 narrow = ProfileLikelihood(n_points = 41, bounds = ParameterPrior([0.55, 3.8], [0.65, 4.2]))
 curve_narrow = quantifyUncertainty(narrow, problem, fit, 2).profiles[1]
 
-ci_width(c) = round(c.ci_upper - c.ci_lower; digits = 4)
+ci_width(c) = c.ci_upper - c.ci_lower
 inside(c)   = count(v -> c.ci_lower <= v <= c.ci_upper, c.profile_values)
 
 (prior_range = (width = ci_width(curve), values_in_ci = inside(curve)),
@@ -225,7 +225,7 @@ inside(c)   = count(v -> c.ci_lower <= v <= c.ci_upper, c.profile_values)
 ```@example uq
 curve99 = quantifyUncertainty(ProfileLikelihood(n_points = 21, confidence_level = 0.99),
                               problem, fit, 2).profiles[1]
-round(curve99.reference_ll - curve99.threshold; digits = 2)
+curve99.reference_ll - curve99.threshold
 ```
 
 ## Warnings for degenerate CIs
