@@ -65,7 +65,7 @@ length(uq_all), typeof(uq_one) <: ProfileLikelihoodResult, length(uq_some)
 
 ```@example uq
 uq_direct = quantifyUncertainty(method, problem, 2)
-round.(uq_direct.fit_result.parameters; digits = 3)
+uq_direct.fit_result.parameters
 ```
 
 ## How the profile values are laid out
@@ -97,7 +97,7 @@ round.(uq_direct.fit_result.parameters; digits = 3)
 curve = quantifyUncertainty(ProfileLikelihood(n_points = 11), problem, fit, 2).profiles[1]
 
 (parameter = curve.parameter_name,
- values    = round.(curve.profile_values; digits = 3),
+ values    = curve.profile_values,
  fitted_at = argmax(curve.log_likelihoods))
 ```
 

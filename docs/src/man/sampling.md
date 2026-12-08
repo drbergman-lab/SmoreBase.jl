@@ -103,7 +103,7 @@ using Statistics
 
 samples = sampleSMPredictions(problem, uq; nSamples = 500, rng = MersenneTwister(1))
 
-band(i) = round.(quantile(samples.predictions[i, 1, :], [0.05, 0.5, 0.95]); digits = 2)
+band(i) = quantile(samples.predictions[i, 1, :], [0.05, 0.5, 0.95])
 (size = size(samples.predictions), at_t20 = band(5), at_t50 = band(11))
 ```
 

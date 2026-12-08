@@ -59,7 +59,7 @@ prior   = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
 problem = SMFitProblem(sm, data, prior)
 fit     = fitSurrogate(problem)
 
-round.(fit.parameters; digits = 3)
+fit.parameters
 ```
 
 !!! tierdev
@@ -109,5 +109,5 @@ late  = collect(10.0:5.0:50.0)
 data2 = CMData(mean = exact[3:end], sd = fill(0.2, length(late)), times = late)
 fit2  = fitSurrogate(SMFitProblem(sm2, data2, prior))
 
-round.(fit2.parameters; digits = 2)
+fit2.parameters
 ```

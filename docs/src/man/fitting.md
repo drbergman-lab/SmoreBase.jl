@@ -41,7 +41,7 @@ nothing # hide
 ```@example fitting
 fit = fitSurrogate(problem)
 
-round.(fit.parameters; digits = 3), fit.converged, [string(r.retcode) for r in fit.optim_results]
+fit.parameters, fit.converged, [string(r.retcode) for r in fit.optim_results]
 ```
 
 !!! tierdev
@@ -136,5 +136,5 @@ custom.parameters ≈ serial.parameters
 
 ```@example fitting
 limited = fitSurrogate(problem; optimOptions = (; maxiters = 200))
-round.(limited.parameters; digits = 3)
+limited.parameters
 ```

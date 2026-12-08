@@ -110,8 +110,8 @@ sd_r    = sqrt(laplace.covariance[1, 1])
 profile = quantifyUncertainty(ProfileLikelihood(n_points = 41, bounds = ParameterPrior([0.5, 3.5], [0.7, 4.5])),
                               problem, fit, 1).profiles[1]
 
-(laplace = round.((laplace.mean[1] - 1.96 * sd_r, laplace.mean[1] + 1.96 * sd_r); digits = 3),
- profile = round.((profile.ci_lower, profile.ci_upper); digits = 3))
+(laplace = (laplace.mean[1] - 1.96 * sd_r, laplace.mean[1] + 1.96 * sd_r),
+ profile = (profile.ci_lower, profile.ci_upper))
 ```
 
 ```@example customuq

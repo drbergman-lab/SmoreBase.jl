@@ -84,7 +84,7 @@ prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
 gaussian_fit = fitSurrogate(SMFitProblem(sm, data, prior))
 laplace_fit  = fitSurrogate(SMFitProblem(sm, data, prior; loss = loss))
 
-round.(gaussian_fit.parameters; digits = 2), round.(laplace_fit.parameters; digits = 2)
+gaussian_fit.parameters, laplace_fit.parameters
 ```
 
 ```@example customloss
@@ -116,5 +116,5 @@ SmoreBase._computeLoss(::SumOfSquares, prediction, data_slice::AbstractCMDataSli
     sum(abs2, prediction .- @view data_slice.μ[:, :, condition_idx])
 
 clean = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.2, length(t)), times = t)
-round.(fitSurrogate(SMFitProblem(sm, clean, prior; loss = SumOfSquares())).parameters; digits = 2)
+fitSurrogate(SMFitProblem(sm, clean, prior; loss = SumOfSquares())).parameters
 ```

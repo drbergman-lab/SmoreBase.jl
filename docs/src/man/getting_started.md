@@ -78,7 +78,7 @@ nothing # hide
 
 ```@example gs
 fit = fitSurrogate(problem)
-round.(fit.parameters; digits = 3)
+fit.parameters
 ```
 
 ## 4. Profile the SM parameters

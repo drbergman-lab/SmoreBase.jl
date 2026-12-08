@@ -31,7 +31,7 @@ using SmoreBase
 logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1)
 sm = CustomSurrogateModel(fn = logistic)
 
-round.(sm.fn([0.0, 10.0, 50.0], [0.6, 4.0], "c1"); digits = 3)   # [n_times × n_variables]
+sm.fn([0.0, 10.0, 50.0], [0.6, 4.0], "c1")   # [n_times × n_variables]
 ```
 
 !!! tierdev
@@ -92,7 +92,7 @@ by_distribution = ParameterPrior(
     ["r", "K"],
 )
 
-median.(by_range.distributions), round.(median.(by_distribution.distributions); digits = 3)
+median.(by_range.distributions), median.(by_distribution.distributions)
 ```
 
 !!! tierdev

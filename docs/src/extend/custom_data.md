@@ -138,7 +138,7 @@ prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
 scaled_fit = fitSurrogate(SMFitProblem(sm, data, prior))
 plain_fit  = fitSurrogate(SMFitProblem(sm, base, prior))
 
-round.(scaled_fit.parameters; digits = 2), round.(plain_fit.parameters; digits = 2)
+scaled_fit.parameters, plain_fit.parameters
 ```
 
 ```@example customdata
@@ -203,5 +203,5 @@ SmoreBase._sliceCmParamSet(data::ArrayCMData, i::Int) = CMDataSlice(
 )
 
 array_data = ArrayCMData(reshape(μ[:, 1], :, 1, 1, 1), fill(0.2, length(t), 1, 1, 1), t)
-round.(fitSurrogate(SMFitProblem(sm, array_data, prior)).parameters; digits = 2)
+fitSurrogate(SMFitProblem(sm, array_data, prior)).parameters
 ```

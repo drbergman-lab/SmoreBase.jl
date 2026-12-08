@@ -238,7 +238,7 @@ two_conditions = CMData(mean = μc, sd = fill(0.05, size(μc)), times = t,
 
 prior = ParameterPrior([0.01, 0.5, 0.0], [2.0, 10.0, 1.0]; names = ["r", "K", "effect"])
 fit   = fitSurrogate(SMFitProblem(sm, two_conditions, prior))
-round.(fit.parameters; digits = 2)
+fit.parameters
 ```
 
 !!! tierdev

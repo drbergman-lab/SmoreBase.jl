@@ -92,7 +92,7 @@ upper = [upperEnd(uq[i].profiles[j]) for i in eachindex(uq), j in 1:length(prior
 get_bounds = SmoreBase._buildBoundsInterpolant(cm_sample, lower, upper, LinearCIInterp())
 
 lb, ub = get_bounds([0.5])     # halfway between the first two CM parameter sets
-round.(lb; digits = 3), round.(ub; digits = 3)
+lb, ub
 ```
 
 !!! tierdev
