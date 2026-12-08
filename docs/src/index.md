@@ -66,8 +66,8 @@ problem = SMFitProblem(sm, data, prior)
 fit = fitSurrogate(problem)
 uq  = quantifyUncertainty(ProfileLikelihood(), problem, fit, 1)
 
-[(curve.parameter_name, round(curve.ci_lower; digits = 3), round(curve.ci_upper; digits = 3))
- for curve in uq.profiles]
+# One profile per SM parameter. Show each parameter's name and the two ends of its 95% CI.
+[(curve.parameter_name, curve.ci_lower, curve.ci_upper) for curve in uq.profiles]
 ```
 
 ## Where next
