@@ -5,7 +5,7 @@
 [![Build Status](https://github.com/drbergman-lab/SmoreBase.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/drbergman-lab/SmoreBase.jl/actions/workflows/CI.yml?query=branch%3Amain)
 [![Coverage](https://codecov.io/gh/drbergman-lab/SmoreBase.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/drbergman-lab/SmoreBase.jl)
 
-SmoreBase.jl fits a surrogate model (SM) to the output of a complex model (CM), such as an agent-based model, and quantifies the uncertainty of the fitted SM parameters with profile likelihoods. It is the core library of the [Smore](https://github.com/drbergman-lab/Smore.jl) packages, a Julia port and generalization of the MATLAB framework [SMoReParS](https://github.com/drbergman/SMoReParS), and defines the types that the other packages share.
+SmoreBase.jl fits a surrogate model (SM) to the output of a complex model (CM), such as an agent-based model, and quantifies the uncertainty of the fitted SM parameters with profile likelihoods. It is the core library of the [Smore.jl](https://github.com/drbergman-lab/Smore.jl) packages, a Julia port and generalization of the MATLAB framework [SMoReParS](https://github.com/drbergman/SMoReParS), and defines the types that the other packages share.
 
 Where it sits in the pipeline: **CM output and data → fit the SM (SmoreBase.jl) → profile the SM parameters (SmoreBase.jl) → posterior on CM parameters (SmoreFit.jl) or sensitivity (SmoreGSA.jl)**.
 
