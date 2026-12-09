@@ -12,11 +12,15 @@ Loading Plots.jl gives a `plot` recipe for the fit, the profiles and the sampled
 !!! tierfull
     The recipes are in the package extension `SmoreBasePlotsExt`. It is written against
     RecipesBase.jl, which Plots.jl loads, so SmoreBase.jl itself does not depend on a plotting
-    package. Because these are ordinary Plots.jl recipes, the usual attributes pass through:
-    `plot(uq[1]; legend = :bottomright, size = (900, 300))`.
+    package. Attributes such as `size`, `legend`, `xlabel` and `ylabel` pass through:
+    `plot(uq[1]; legend = :bottomright, size = (900, 300))`. The recipes fix some attributes
+    themselves, and those take precedence over the same attributes passed to `plot`: the panel
+    layout, the titles of the fit and profile panels, series labels, line widths, the style and
+    color of the threshold, fitted-value and CI lines, the colors of the converged and
+    not-converged points, and the opacity of the prediction band.
 
-    There is no extension for Makie.jl. Every result type has plain fields, listed with each
-    figure below, from which a figure can be built in any plotting package.
+    Every result type has plain fields, listed with each figure below, from which a figure can
+    be built in any plotting package.
 
 ```@example plotting
 using SmoreBase, Plots, Random

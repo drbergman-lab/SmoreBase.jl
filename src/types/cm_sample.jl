@@ -131,8 +131,9 @@ end
 CM parameter sets that do not lie on a regular grid, for example a Latin hypercube or a random
 sample of the CM parameter space.
 
-Interpolation of confidence interval (CI) ends between CM parameter sets is not implemented for
-this type: see [`AbstractCIInterpolator`](@ref).
+Interpolation of confidence interval (CI) ends between CM parameter sets that are not on a grid
+is planned. Today, building an interpolant for a `ScatteredCMSample` throws an error; see
+[`AbstractCIInterpolator`](@ref).
 
 # Arguments
 - `params` — `[n_cm_param_sets × n_cm_params]` matrix

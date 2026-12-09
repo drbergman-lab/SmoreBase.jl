@@ -141,9 +141,10 @@ size(correlated.Σ)
 
     A [`GridCMSample`](@ref) holds every combination of a set of values per CM parameter. It can
     be built from the values themselves, one vector per CM parameter, or from the full matrix,
-    whose rows may be in any order. Interpolation between CM parameter sets is available only on
-    a grid (see [CI interpolation](ci_interpolation.md)). A [`ScatteredCMSample`](@ref) holds
-    any other set of points.
+    whose rows may be in any order. CI ends are interpolated between the CM parameter sets of a
+    grid; interpolation for sets that are not on a grid is planned (see
+    [CI interpolation](ci_interpolation.md)). A [`ScatteredCMSample`](@ref) holds any other set
+    of points.
 
 ```@example data
 from_values = GridCMSample([0.4, 0.6, 0.8], [1.0, 2.0]; names = ["cm_rate", "cm_dose"])
