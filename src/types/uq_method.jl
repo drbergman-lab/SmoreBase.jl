@@ -43,7 +43,7 @@ re-optimization starts from the result at the previous profile value.
 
 **Finding a CI end.** On each side of the profile's maximum, the CI end is where the profile
 crosses the threshold `L* − 0.5 × χ²₁,α`, located by linear interpolation between the two
-neighbouring profile values that straddle it (the crossing nearest the maximum on the lower
+neighboring profile values that straddle it (the crossing nearest the maximum on the lower
 side, the first one on the upper side).
 
 **Open and bounded sides.** If the profile stays at or above the threshold all the way to an end

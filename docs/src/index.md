@@ -11,7 +11,7 @@ SmoreBase.jl fits a surrogate model (SM) to the output of a complex model (CM) a
     A CM is any simulator that is too slow to run many times, typically an agent-based model.
     An SM is a fast model with a few parameters, for example a small system of ordinary
     differential equations, that reproduces the CM output of interest. Fitting the SM at many
-    CM parameter sets turns the CM's behaviour into a map from CM parameters to SM parameters
+    CM parameter sets turns the CM's behavior into a map from CM parameters to SM parameters
     with uncertainty, and that map is what the rest of the Smore.jl packages work with.
 
 ## Where it sits in the pipeline

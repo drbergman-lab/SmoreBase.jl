@@ -34,7 +34,7 @@ A new way of quantifying the uncertainty of the surrogate model (SM) parameters 
 ## A worked example: a Laplace approximation
 
 !!! tierbrief
-    The method below approximates the uncertainty by a normal distribution centred on the
+    The method below approximates the uncertainty by a normal distribution centered on the
     fitted values, with the inverse Hessian of the objective as covariance.
 
 !!! tierfull

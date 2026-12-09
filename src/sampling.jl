@@ -76,7 +76,7 @@ Draw surrogate model (SM) parameter vectors from an uncertainty quantification r
 a matrix `[n_sm_params × nSamples]`, one column per draw.
 
 For a [`ProfileLikelihoodResult`](@ref), each SM parameter is drawn independently of the others
-from its own profile, over the whole profiled range: each interval between neighbouring profile
+from its own profile, over the whole profiled range: each interval between neighboring profile
 values gets a probability proportional to the trapezoid-rule integral of `exp(log-likelihood)`
 over it, and draws are uniform within an interval. Draws are therefore not
 confined to the confidence interval (CI), and correlations between SM parameters are not

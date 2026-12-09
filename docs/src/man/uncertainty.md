@@ -110,7 +110,7 @@ curve = quantifyUncertainty(ProfileLikelihood(n_points = 11), problem, fit, 2).p
 
 !!! tierbrief
     The CI is where the profile is above a threshold below its maximum. Each end is found by
-    linear interpolation between the two neighbouring profile values on either side of the
+    linear interpolation between the two neighboring profile values on either side of the
     threshold.
 
 !!! tierfull
@@ -120,7 +120,7 @@ curve = quantifyUncertainty(ProfileLikelihood(n_points = 11), problem, fit, 2).p
     A curve stores the threshold in `threshold` and `L*` in `reference_ll`.
 
     Starting from the highest point of the profile and moving outward on each side, the CI end
-    is placed where the straight line between two neighbouring profile values crosses the
+    is placed where the straight line between two neighboring profile values crosses the
     threshold.
 
     The accuracy of an end is therefore limited by the spacing of the profile values, which is

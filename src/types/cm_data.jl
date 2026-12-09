@@ -467,7 +467,7 @@ _times(d::CMData)                 = d.times
 """
     _variableLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the variable labels for `d`, or `nothing` if unlabelled.
+Return the variable labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `variable_labels` field.
 """
 _variableLabels(::AbstractCMData) = nothing
@@ -476,7 +476,7 @@ _variableLabels(d::CMData)        = d.variable_labels
 """
     _conditionLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the condition labels for `d`, or `nothing` if unlabelled.
+Return the condition labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `condition_labels` field.
 """
 _conditionLabels(::AbstractCMData) = nothing
@@ -496,7 +496,7 @@ _conditions(d::CMData)        = ConditionSpec(d.condition_labels)
 """
     _cmParamSetLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the CM parameter set labels for `d`, or `nothing` if unlabelled.
+Return the CM parameter set labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `cm_param_set_labels` field.
 """
 _cmParamSetLabels(::AbstractCMData) = nothing
