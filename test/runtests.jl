@@ -749,6 +749,126 @@ end
     @test_throws ErrorException RecipesBase.apply_recipe(Dict{Symbol,Any}(), sp_notimes)
 end
 
+# The recipes set attributes with `-->`, so a value passed to `plot` (here: put in the
+# attribute dictionary handed to `apply_recipe`) replaces the recipe's. Each test set checks the
+# defaults first, then that the caller's title, label, line width, color and fill opacity win.
+@testset "Plots — attributes passed to plot take precedence" begin
+    t     = collect(0.0:5.0:50.0)
+    sm    = CustomSurrogateModel(fn = _logistic)
+    prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+    data  = CMData(μ = vec(_logistic(t, [0.6, 4.0], nothing)), σ = fill(0.05, length(t)), times = t)
+    fit1  = SMFitResult([0.6 4.0], [1.0], [0.5 5.0], prior, BitVector([true]), Any[])
+    fit3  = SMFitResult([0.5 3.9; 0.6 4.0; 0.7 4.1], [1.0, 1.0, 1.0], repeat([0.5 5.0], 3),
+                        prior, BitVector([true, false, true]), Any[])
+    pv       = collect(range(0.4, 0.8; length = 9))
+    curve(i, name, lo, hi) =
+        ProfileCurve(i, name, pv, -(pv .- 0.6) .^ 2, zeros(9, 2), lo, hi, -0.02, 0.0)
+    pc_both  = curve(1, "r", 0.45, 0.75)       # 5 series
+    pc_upper = curve(2, "K", nothing, 0.75)    # 4 series: the lower CI side is open
+    uq       = ProfileLikelihoodResult([pc_both, pc_upper], fit1, t, ProfileLikelihood())
+    samples  = SampledPredictions(rand(MersenneTwister(2), 2, 20),
+                                  rand(MersenneTwister(1), length(t), 2, 20), t)
+
+    apply(obj; kw...) = RecipesBase.apply_recipe(Dict{Symbol,Any}(kw), obj)
+    attrs(obj; kw...) = [rd.plotattributes for rd in apply(obj; kw...)]
+    # A ProfileLikelihoodResult hands each panel to the ProfileCurve recipe.
+    nested(obj; kw...) = [rd2.plotattributes for rd in apply(obj; kw...)
+                          for rd2 in RecipesBase.apply_recipe(rd.plotattributes, rd.args...)]
+
+    user = (title = "T", linewidth = 5, seriescolor = :purple, fillalpha = 0.05)
+
+    @testset "SMFitPlot" begin
+        fp = SMFitPlot(sm, data, fit1)
+        d  = attrs(fp)
+        @test [a[:label] for a in d] == ["SM fit", "CM data"]
+        @test [a[:seriestype] for a in d] == [:path, :scatter]
+        @test d[1][:linewidth] == 2
+        @test all(a[:title] == data.variable_labels[1] for a in d)
+        @test all(a[:layout] == (1, 1) for a in d)
+        @test d[2][:yerror] == data.σ[:, 1, 1, 1]
+
+        lbl = ["model" "simulation"]
+        u   = attrs(fp; user..., label = lbl, layout = (2, 1), seriestype = :path)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:label] == lbl && a[:layout] == (2, 1) && a[:seriestype] == :path for a in u)
+        @test u[2][:yerror] == data.σ[:, 1, 1, 1]    # the error bars are data
+    end
+
+    @testset "SMFitResult" begin
+        d = attrs(fit3)
+        # per panel: converged, then not converged
+        @test [a[:subplot] for a in d] == [1, 1, 2, 2]
+        @test [a[:label] for a in d] == ["Converged", "Not converged", "", ""]
+        @test [a[:seriescolor] for a in d] == ["#0072B2", "#D55E00", "#0072B2", "#D55E00"]
+        @test all(a[:markerstrokecolor] == :auto for a in d)
+        @test [a[:title] for a in d] == ["r", "r", "K", "K"]
+        @test all(a[:seriestype] == :scatter && a[:layout] == (1, 2) for a in d)
+
+        u = attrs(fit3; user..., label = ["a" "b"], markerstrokecolor = :black)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:markerstrokecolor] == :black for a in u)
+        # a two-entry label reaches panel 1; panel 2 stays out of the legend
+        @test [a[:label] for a in u] == [["a" "b"], ["a" "b"], "", ""]
+        lbl4 = ["a" "b" "c" "d"]
+        @test all(a[:label] == lbl4 for a in attrs(fit3; label = lbl4))
+        @test [a[:label] for a in attrs(fit3; label = "x")] == ["x", "x", "", ""]
+    end
+
+    @testset "ProfileCurve and ProfileLikelihoodResult" begin
+        d = attrs(pc_both)
+        @test [a[:label] for a in d] == ["Profile LL", "CI threshold", "MLE", "CI", ""]
+        @test [a[:seriestype] for a in d] == [:path, :hline, :vline, :vline, :vline]
+        @test [get(a, :seriescolor, nothing) for a in d] == [nothing, :gray, :black, :red, :red]
+        @test [get(a, :linestyle, nothing) for a in d] == [nothing, :dash, :solid, :dot, :dot]
+        @test [a[:linewidth] for a in d] == [2, 1.5, 1.5, 1.5, 1.5]
+        @test all(a[:title] == "r" && a[:xlabel] == "r" for a in d)
+        @test [a[:label] for a in attrs(pc_upper)] == ["Profile LL", "CI threshold", "MLE", ""]
+
+        lbl4 = ["a" "b" "c" "d"]
+        u = attrs(pc_both; user..., label = lbl4, seriestype = :scatter, linestyle = :dashdot)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:linestyle] == :dashdot for a in u)
+        # the vertical and horizontal lines keep their series type: their data are one value
+        @test [a[:seriestype] for a in u] == [:scatter, :hline, :vline, :vline, :vline]
+        # the upper CI end takes the caller's label only when the matrix has an entry for it
+        @test [a[:label] for a in u] == [lbl4, lbl4, lbl4, lbl4, ""]
+        lbl5 = ["a" "b" "c" "d" "e"]
+        @test all(a[:label] == lbl5 for a in attrs(pc_both; label = lbl5))
+
+        # ProfileLikelihoodResult: panel 1's five series, then panel 2's four
+        @test all(a[:layout] == (1, 2) for a in attrs(uq))
+        @test all(a[:layout] == (2, 1) for a in attrs(uq; layout = (2, 1)))
+        n = nested(uq)
+        @test [a[:subplot] for a in n] == [1, 1, 1, 1, 1, 2, 2, 2, 2]
+        @test [a[:title] for a in n] == [fill("r", 5); fill("K", 4)]
+        @test !any(haskey(a, :_profile_series_offset) for a in n)
+        @test [a[:label] for a in n][[5, 9]] == ["", ""]
+        un = nested(uq; user..., label = lbl5)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in un)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in un)
+        @test un[5][:label] == lbl5 && un[9][:label] == ""   # series 9 has no entry
+        lbl9 = reshape(string.(1:9), 1, 9)
+        @test nested(uq; label = lbl9)[9][:label] == lbl9
+    end
+
+    @testset "SampledPredictions" begin
+        d = attrs(samples)
+        @test [a[:subplot] for a in d] == [1, 2]
+        @test all(a[:fillalpha] == 0.3 && a[:linewidth] == 2 for a in d)
+        @test all(a[:label] == "90% band" && a[:seriestype] == :path for a in d)
+        @test all(haskey(a, :ribbon) && a[:layout] == (1, 2) for a in d)
+        @test all(a[:label] == "80% band" for a in attrs(samples; band_quantile = 0.8))
+
+        u = attrs(samples; user..., label = ["a" "b"], xlabel = "Days")
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:label] == ["a" "b"] && a[:xlabel] == "Days" for a in u)
+    end
+end
+
 # ── CM parameter sample layout ─────────────────────────────────────────────────
 
 @testset "CMSample" begin
