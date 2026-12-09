@@ -95,8 +95,9 @@ data.variable_labels, data.condition_labels, data.cm_param_set_labels
 !!! tierfull
     `data.times` is then `nothing`, and the SM is called with `nothing` as its time argument.
     Such data can be fitted with a [`CustomSurrogateModel`](@ref) whose function ignores the
-    time argument. Profiling with [`quantifyUncertainty`](@ref) needs a time axis and does not
-    accept it; a single time point (`times = [t_end]`) works for both.
+    time argument. To profile such output as well, give it one time point, `times = [t_end]`:
+    [`quantifyUncertainty`](@ref) needs a time axis, and with `times = nothing` it throws a
+    `MethodError`.
 
 ```@example data
 endpoint = CMData(mean = [1.8, 0.4], sd = [0.1, 0.05], variables = ["tumor", "immune"])

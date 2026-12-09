@@ -43,7 +43,7 @@ sets: linear in one CM parameter, bilinear in two, and so on. It requires a
 [`GridCMSample`](@ref) and takes no arguments.
 
 A query point must lie within the grid: outside the range of the grid's axes the interpolant
-throws a `BoundsError` (there is no extrapolation).
+throws a `BoundsError`, because CI ends are not extrapolated.
 
 # Example
 Lower and upper CI ends of one SM parameter at three CM parameter sets, interpolated halfway
@@ -71,7 +71,7 @@ Radial basis function interpolation of confidence interval (CI) ends between CM 
 that do not lie on a grid ([`ScatteredCMSample`](@ref)). This interpolation is planned. To
 interpolate CI ends today, use [`LinearCIInterp`](@ref) with a [`GridCMSample`](@ref).
 
-The type can already be constructed and passed as an argument. Building an interpolant with it
+The type can be constructed and passed as an argument. Building an interpolant with it
 throws `CI bound interpolation not implemented for <sample type> + RBFCIInterp`, for a
 `ScatteredCMSample` and for a `GridCMSample` alike.
 

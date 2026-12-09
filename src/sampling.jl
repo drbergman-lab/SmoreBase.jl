@@ -189,10 +189,10 @@ true
 
 ## Developer notes
 
-For anyone changing the sampler: this is the flat-profile case of `sampleSMParameters` in closed form, `lb + u·(ub − lb)`:
-it shares `_sobolUnit` with the profile sampler, uses the random number generator in the same
-way, and builds no curve objects. The tests assert that the result is bit-identical to
-sending flat profiles through the profile sampler.
+For anyone changing the sampler: this is the flat-profile case of `sampleSMParameters` in
+closed form, `lb + u·(ub − lb)`: it shares `_sobolUnit` with the profile sampler, uses the
+random number generator in the same way, and builds no curve objects. The tests assert that the
+result is bit-identical to sending flat profiles through the profile sampler.
 """
 function sampleSMParametersInBounds(
     lb::AbstractVector,
@@ -261,8 +261,9 @@ true
 
 ## Developer notes
 
-Any `SMUQResult` subtype works if it has a `sampleSMParameters` method and either a `times`
-field or a method of the internal `SmoreBase._predictionTimes`.
+For anyone writing a custom UQ result type: any `SMUQResult` subtype works if it has a
+`sampleSMParameters` method and either a `times` field or a method of the internal
+`SmoreBase._predictionTimes`.
 """
 function sampleSMPredictions(
     problem::SMFitProblem,

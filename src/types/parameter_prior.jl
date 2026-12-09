@@ -48,9 +48,9 @@ prior = ParameterPrior(
 
 ## Developer notes
 
-For code that reads a prior: the bounds are read with the internal `SmoreBase._lowerBounds(prior)` and
-`SmoreBase._upperBounds(prior)`. Neither constructor checks that `names` has one entry per
-distribution.
+For code that reads a prior: the bounds are read with the internal
+`SmoreBase._lowerBounds(prior)` and `SmoreBase._upperBounds(prior)`. Neither constructor checks
+that `names` has one entry per distribution.
 """
 struct ParameterPrior
     distributions::Vector{<:UnivariateDistribution}

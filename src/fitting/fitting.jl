@@ -73,10 +73,11 @@ julia> round.(fit.parameters; digits = 2)
 
 ## Developer notes
 
-For anyone changing how the fits are run: the executor is resolved by `SmoreBase._resolveExecutor` in `src/fitting/parallel.jl`.
-`:threads` and `:distributed` look the module up among the loaded modules at call time, so
-neither ThreadsX.jl nor Distributed is a dependency of SmoreBase.jl. Each task returns
-`(parameters, objective, converged, solution)` for one CM parameter set.
+For anyone changing how the fits are run: the executor is resolved by
+`SmoreBase._resolveExecutor` in `src/fitting/parallel.jl`. `:threads` and `:distributed` look
+the module up among the loaded modules at call time, so neither ThreadsX.jl nor Distributed is
+a dependency of SmoreBase.jl. Each task returns `(parameters, objective, converged, solution)`
+for one CM parameter set.
 """
 function fitSurrogate(
     problem::SMFitProblem,
