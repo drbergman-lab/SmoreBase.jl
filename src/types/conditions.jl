@@ -30,9 +30,12 @@ julia> ConditionSpec().labels
  "default"
 ```
 
-!!! tierdev
-    A custom [`AbstractCMData`](@ref) subtype with more than one condition returns a
-    `ConditionSpec` from `SmoreBase._conditions(data)`; the fallback is `ConditionSpec()`.
+# Extended help
+
+## Developer notes
+
+A custom [`AbstractCMData`](@ref) subtype with more than one condition returns a
+`ConditionSpec` from `SmoreBase._conditions(data)`; the fallback is `ConditionSpec()`.
 """
 struct ConditionSpec
     labels::Vector{String}

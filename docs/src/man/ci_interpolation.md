@@ -2,11 +2,12 @@
 
 Profiling gives a confidence interval (CI) for each surrogate model (SM) parameter at the complex model (CM) parameter sets that were run; an interpolator gives CI ends at CM parameter values in between.
 
-## What is implemented
+## Interpolators today and planned
 
 !!! tierbrief
-    One method works: `LinearCIInterp()` on a `GridCMSample`. `RBFCIInterp()` is a placeholder
-    and does nothing yet.
+    `LinearCIInterp()` interpolates CI ends on a regular grid of CM parameter sets, a
+    `GridCMSample`. Interpolation for CM parameter sets that are not on a grid, and other
+    methods, radial basis functions (`RBFCIInterp`) among them, are planned.
 
 !!! tierfull
     SmoreBase.jl defines the interpolator types so that SmoreFit.jl and SmoreGSA.jl share them.
@@ -14,23 +15,25 @@ Profiling gives a confidence interval (CI) for each surrogate model (SM) paramet
     `buildPosterior` and `interpolator` in SmoreGSA.jl's `runSensitivity`, with
     `LinearCIInterp()` as the default in both. You rarely call the interpolation yourself.
 
-    **`RBFCIInterp` in full.** The type is exported, can be constructed with `RBFCIInterp()`,
-    and is accepted wherever an [`AbstractCIInterpolator`](@ref) is. No interpolation is
-    defined for it. Building an interpolant with it throws
-    `CI bound interpolation not implemented for <sample type> + RBFCIInterp`, whichever CM
-    sample type it is paired with. It marks where radial basis function interpolation for
-    scattered CM parameter sets would go.
+    **Planning a study.** To have CI ends between CM parameter sets, run the CM on a regular
+    grid of CM parameter sets and describe it with a `GridCMSample`. With a
+    `ScatteredCMSample`, the results at each CM parameter set can be used as they are, and
+    building an interpolant between them throws an error. An interpolator of your own, for
+    either CM sample type, is a subtype and one method: see
+    [Custom CI interpolators](../extend/custom_interp.md).
 
-    So interpolating CI ends requires CM parameter sets on a regular grid. With a
-    `ScatteredCMSample`, the per-set results can still be used, but nothing is available
-    between the sets.
+    **`RBFCIInterp`.** The type is exported, can be constructed with `RBFCIInterp()`, and is
+    accepted wherever an [`AbstractCIInterpolator`](@ref) is. Building an interpolant with it
+    throws `CI bound interpolation not implemented for <sample type> + RBFCIInterp`, whichever
+    CM sample type it is paired with. The example below prints the error of each combination
+    that throws.
 
-| CM sample | Interpolator | Status |
+| Part of the interpolation | Today | Planned |
 |---|---|---|
-| [`GridCMSample`](@ref) | [`LinearCIInterp`](@ref) | Implemented: multilinear interpolation on the grid |
-| [`GridCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
-| [`ScatteredCMSample`](@ref) | [`LinearCIInterp`](@ref) | Not implemented: throws an error |
-| [`ScatteredCMSample`](@ref) | [`RBFCIInterp`](@ref) | Not implemented: throws an error |
+| CM parameter sets on a grid ([`GridCMSample`](@ref)) | Multilinear interpolation with [`LinearCIInterp`](@ref) | Other methods, radial basis functions among them |
+| CM parameter sets not on a grid ([`ScatteredCMSample`](@ref)) | Building an interpolant with `LinearCIInterp` or `RBFCIInterp` throws an error | Interpolation between them |
+| [`RBFCIInterp`](@ref) | Can be constructed and passed; building an interpolant with it throws an error, with either CM sample type | Radial basis function interpolation |
+| A CM parameter point outside the grid | Throws a `BoundsError` | Extrapolation is not planned |
 
 ```@example interp
 using SmoreBase
@@ -60,7 +63,8 @@ end
     interpolated separately. At a grid point the interpolant returns that CM parameter set's
     own ends.
 
-    A point outside the grid throws a `BoundsError`; there is no extrapolation.
+    Query points inside the grid. A point outside it throws a `BoundsError`, because CI ends
+    are not extrapolated.
 
     An open CI side has no number to interpolate. Whoever builds the tables must first put a
     number there. SmoreFit.jl uses the end of the profiled range, and SmoreGSA.jl the end of

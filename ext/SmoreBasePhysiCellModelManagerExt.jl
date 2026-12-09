@@ -37,7 +37,7 @@ count of each cell type. Available after `using PhysiCellModelManager`.
 # Returns
 A `CMData` of shape `[n_times × n_cell_types × 1 × n_cm_param_sets]`. Parameter sets are ordered
 as `monadsTable(T)` sorts the monads (by every varied parameter, the first as primary key), and
-labelled `"name=value, …"` from the varied parameters, or `"monad<id>"` when none vary.
+labeled `"name=value, …"` from the varied parameters, or `"monad<id>"` when none vary.
 [`CMSample(T)`](@ref SmoreBase.CMSample(::PhysiCellModelManager.AbstractTrial)) returns the
 matching parameter values, one row per parameter set in the same order.
 

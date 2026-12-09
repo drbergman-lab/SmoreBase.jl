@@ -9,13 +9,11 @@ at each CM parameter set; an interpolator turns those into CI ends at any point 
 parameter space in between.
 
 The type of the CM sample and the type of the interpolator together select the implementation.
-One combination is implemented:
-
-- [`GridCMSample`](@ref) with [`LinearCIInterp`](@ref) — multilinear interpolation on a regular
-  grid
-
-Every other combination, including every use of [`RBFCIInterp`](@ref) and every use of a
-[`ScatteredCMSample`](@ref), throws an error when the interpolant is built.
+[`LinearCIInterp`](@ref) with a [`GridCMSample`](@ref) interpolates multilinearly on a regular
+grid. Every other combination, including every use of [`RBFCIInterp`](@ref) and every use of a
+[`ScatteredCMSample`](@ref), throws an error when the interpolant is built. Interpolation for CM
+parameter sets that are not on a grid, and other methods, radial basis functions among them, are
+planned.
 
 SmoreBase.jl defines these types; SmoreFit.jl and SmoreGSA.jl take one as a keyword argument.
 
@@ -25,12 +23,15 @@ julia> LinearCIInterp() isa AbstractCIInterpolator
 true
 ```
 
-!!! tierdev
-    The interpolant is built by the internal
-    `SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, method)`, where the two
-    tables are `[n_cm_param_sets × n_sm_params]` matrices of lower and upper CI ends. It returns
-    a callable `get_bounds(θ_CM) -> (lb, ub)`. A new method is a subtype of
-    `AbstractCIInterpolator` plus a `_buildBoundsInterpolant` method for it.
+# Extended help
+
+## Developer notes
+
+For anyone adding an interpolation method: the interpolant is built by the internal
+`SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, method)`, where the two
+tables are `[n_cm_param_sets × n_sm_params]` matrices of lower and upper CI ends. It returns
+a callable `get_bounds(θ_CM) -> (lb, ub)`. A new method is a subtype of
+`AbstractCIInterpolator` plus a `_buildBoundsInterpolant` method for it.
 """
 abstract type AbstractCIInterpolator end
 
@@ -42,7 +43,7 @@ sets: linear in one CM parameter, bilinear in two, and so on. It requires a
 [`GridCMSample`](@ref) and takes no arguments.
 
 A query point must lie within the grid: outside the range of the grid's axes the interpolant
-throws a `BoundsError` (there is no extrapolation).
+throws a `BoundsError`, because CI ends are not extrapolated.
 
 # Example
 Lower and upper CI ends of one SM parameter at three CM parameter sets, interpolated halfway
@@ -66,14 +67,13 @@ struct LinearCIInterp <: AbstractCIInterpolator end
 """
     RBFCIInterp()
 
-Placeholder for radial basis function interpolation of confidence interval (CI) ends between
-CM parameter sets that do not lie on a grid ([`ScatteredCMSample`](@ref)).
+Radial basis function interpolation of confidence interval (CI) ends between CM parameter sets
+that do not lie on a grid ([`ScatteredCMSample`](@ref)). This interpolation is planned. To
+interpolate CI ends today, use [`LinearCIInterp`](@ref) with a [`GridCMSample`](@ref).
 
-It is not implemented. The type exists and can be constructed and passed as an argument, but
-no interpolation is defined for it: building an interpolant with it throws
-`CI bound interpolation not implemented for <sample type> + RBFCIInterp`, for a
-`ScatteredCMSample` and for a [`GridCMSample`](@ref) alike. Use [`LinearCIInterp`](@ref) with a
-`GridCMSample`.
+The type can be constructed and passed as an argument. Building an interpolant with it
+throws `CI bound interpolation not implemented for <sample type> + RBFCIInterp`, for a
+`ScatteredCMSample` and for a `GridCMSample` alike.
 
 # Example
 ```jldoctest

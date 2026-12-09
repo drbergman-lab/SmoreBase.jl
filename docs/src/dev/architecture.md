@@ -129,4 +129,7 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | a plot | a recipe in `ext/SmoreBasePlotsExt.jl`; a wrapper struct, if one is needed, in `src/plots/` | `SMFitPlot` |
 
     Every new exported name needs a docstring and an entry in `docs/src/api.md`; the
-    documentation build fails otherwise (`checkdocs = :exports`).
+    documentation build fails otherwise (`checkdocs = :exports`). A docstring has no tier blocks,
+    which the REPL would print literally: further explanation goes under `# Extended help`
+    after `# Examples`, and notes for maintainers and extension authors under
+    `## Developer notes` at the end of that section.

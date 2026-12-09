@@ -14,11 +14,14 @@ julia> CMData(mean = [1.0, 2.0], sd = [0.1, 0.1], times = [0.0, 1.0]) isa Abstra
 true
 ```
 
-!!! tierdev
-    A subtype must define `SmoreBase._sliceCmParamSet(data, i)` and
-    `SmoreBase.n_cm_param_sets(data)`, and may override `SmoreBase._conditions(data)` and
-    `SmoreBase._times(data)`. The full contract is on the "Custom CM data types" page of the
-    manual and in the [`AbstractCMDataSlice`](@ref) docstring.
+# Extended help
+
+## Developer notes
+
+A subtype must define `SmoreBase._sliceCmParamSet(data, i)` and
+`SmoreBase.n_cm_param_sets(data)`, and may override `SmoreBase._conditions(data)` and
+`SmoreBase._times(data)`. The full contract is on the "Custom CM data types" page of the
+manual and in the [`AbstractCMDataSlice`](@ref) docstring.
 """
 abstract type AbstractCMData end
 
@@ -386,9 +389,12 @@ julia> n_times(data)
 6
 ```
 
-!!! tierdev
-    The fallback for a custom [`AbstractCMData`](@ref) subtype is `length(SmoreBase._times(data))`,
-    or 1 when `_times` returns `nothing`. Define `_times`, not `n_times`.
+# Extended help
+
+## Developer notes
+
+The fallback for a custom [`AbstractCMData`](@ref) subtype is `length(SmoreBase._times(data))`,
+or 1 when `_times` returns `nothing`. Define `_times`, not `n_times`.
 """
 n_times
 
@@ -405,9 +411,12 @@ julia> n_variables(data)
 2
 ```
 
-!!! tierdev
-    There is no fallback for a custom [`AbstractCMData`](@ref) subtype, and fitting does not call
-    this function. Define it on a custom type only for your own use.
+# Extended help
+
+## Developer notes
+
+There is no fallback for a custom [`AbstractCMData`](@ref) subtype, and fitting does not call
+this function. Define it on a custom type only for your own use.
 """
 n_variables
 
@@ -427,9 +436,12 @@ julia> n_conditions(data)
 3
 ```
 
-!!! tierdev
-    The fallback for a custom [`AbstractCMData`](@ref) subtype is
-    `length(SmoreBase._conditions(data))`. Define `_conditions`, not `n_conditions`.
+# Extended help
+
+## Developer notes
+
+The fallback for a custom [`AbstractCMData`](@ref) subtype is
+`length(SmoreBase._conditions(data))`. Define `_conditions`, not `n_conditions`.
 """
 n_conditions
 
@@ -449,8 +461,11 @@ julia> n_cm_param_sets(data)
 4
 ```
 
-!!! tierdev
-    A custom [`AbstractCMData`](@ref) subtype must define this method; there is no fallback.
+# Extended help
+
+## Developer notes
+
+A custom [`AbstractCMData`](@ref) subtype must define this method; there is no fallback.
 """
 n_cm_param_sets
 
@@ -467,7 +482,7 @@ _times(d::CMData)                 = d.times
 """
     _variableLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the variable labels for `d`, or `nothing` if unlabelled.
+Return the variable labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `variable_labels` field.
 """
 _variableLabels(::AbstractCMData) = nothing
@@ -476,7 +491,7 @@ _variableLabels(d::CMData)        = d.variable_labels
 """
     _conditionLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the condition labels for `d`, or `nothing` if unlabelled.
+Return the condition labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `condition_labels` field.
 """
 _conditionLabels(::AbstractCMData) = nothing
@@ -496,7 +511,7 @@ _conditions(d::CMData)        = ConditionSpec(d.condition_labels)
 """
     _cmParamSetLabels(d::AbstractCMData) -> Union{Nothing, Vector{String}}
 
-Return the CM parameter set labels for `d`, or `nothing` if unlabelled.
+Return the CM parameter set labels for `d`, or `nothing` if unlabeled.
 Default returns `nothing`; `CMData` overrides with its `cm_param_set_labels` field.
 """
 _cmParamSetLabels(::AbstractCMData) = nothing

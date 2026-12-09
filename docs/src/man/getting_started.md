@@ -94,7 +94,7 @@ fit.parameters
     log-likelihood is within a threshold of the maximum.
 
     `n_points` is the number of values per profile (default 50). By default they are spread
-    over the whole prior range. Each CI end is interpolated between two neighbouring profile
+    over the whole prior range. Each CI end is interpolated between two neighboring profile
     values, so values that are far apart give coarse ends, and a narrow CI comes out narrower
     than it should. The fits above suggest where the parameters lie, and `bounds` restricts the
     profiles to that region, which puts the values closer together.

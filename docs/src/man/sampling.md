@@ -25,7 +25,7 @@ nothing # hide
 
 !!! tierfull
     Each SM parameter is drawn on its own, over the whole profiled range, with weights from
-    the exponential of its profile log-likelihood. Each interval between neighbouring profile
+    the exponential of its profile log-likelihood. Each interval between neighboring profile
     values gets a probability proportional to the trapezoid-rule integral of that exponential
     over the interval, and within an interval the draws are uniform. Three consequences:
 
@@ -34,7 +34,7 @@ nothing # hide
     - The parameters are drawn independently, so a correlation between them, such as a ridge
       in the likelihood, is not reproduced.
     - The density is only as fine as the profile. With few profile values near the fitted
-      value, the draws spread out to the neighbouring profile values. Profile on a grid that
+      value, the draws spread out to the neighboring profile values. Profile on a grid that
       resolves the CI (see the `bounds` option in [Profile likelihood and CIs](uncertainty.md))
       before sampling.
 
