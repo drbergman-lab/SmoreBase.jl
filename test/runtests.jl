@@ -867,6 +867,32 @@ end
         @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
         @test all(a[:label] == ["a" "b"] && a[:xlabel] == "Days" for a in u)
     end
+
+    # Every attribute a recipe sets, other than the data, the subplot and the series type of
+    # the :hline and :vline series, gives way to the caller's value. `label` follows the rule
+    # tested above.
+    @testset "every default gives way: $name" for (name, draw) in (
+            "SMFitPlot"               => kw -> attrs(SMFitPlot(sm, data, fit1); kw...),
+            "SMFitResult"             => kw -> attrs(fit3; kw...),
+            "ProfileCurve"            => kw -> attrs(pc_both; kw...),
+            "ProfileLikelihoodResult" => kw -> nested(uq; kw...),
+            "SampledPredictions"      => kw -> attrs(samples; kw...))
+        d   = draw(Dict{Symbol,Any}())
+        set = setdiff(union(keys.(d)...), (:subplot, :yerror, :ribbon, :label))
+        @test !isempty(set)
+        for k in set
+            u = draw(Dict{Symbol,Any}(k => :caller))
+            for (a0, a) in zip(d, u)
+                straight = k == :seriestype && get(a0, k, nothing) in (:hline, :vline)
+                @test a[k] == (straight ? a0[k] : :caller)
+            end
+        end
+        # the data and the subplot stay the recipe's
+        for k in intersect(union(keys.(d)...), (:subplot, :yerror, :ribbon))
+            u = draw(Dict{Symbol,Any}(k => :caller))
+            @test all(a[k] == a0[k] for (a0, a) in zip(d, u) if haskey(a0, k))
+        end
+    end
 end
 
 # ── CM parameter sample layout ─────────────────────────────────────────────────

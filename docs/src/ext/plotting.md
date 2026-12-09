@@ -82,8 +82,8 @@ savefig("smfitplot.svg"); nothing # hide
 
     Series order: in each panel the converged points, then the not-converged points; a series
     with no points is left out, the same in every panel. The legend entries are in the first
-    panel; the series of the other panels join the legend when `label` is a row matrix with an
-    entry for each series of the figure.
+    panel; a series of another panel joins the legend when `label` is a row matrix with an
+    entry for it.
 
 ```@example plotting
 plot(fit; size = (700, 300))
@@ -105,9 +105,9 @@ savefig("smfitresult.svg"); nothing # hide
 
     Series order: in each panel the profile, the threshold, the fitted value, the lower CI end,
     the upper CI end, the last two when that side is bounded; panel 1 comes first, then panel
-    2, and so on. A row matrix with one entry per series of a panel reaches the same line in
-    every panel that has as many series. The upper CI end joins the legend when `label` is a
-    row matrix with an entry for it.
+    2, and so on. When every panel has the same number of series, a row matrix with one entry
+    per series of a panel reaches the same line in every panel. The upper CI end joins the
+    legend when `label` is a row matrix with an entry for it.
 
     The data behind a panel are `curve.profile_values`, `curve.log_likelihoods`,
     `curve.threshold`, `curve.ci_lower` and `curve.ci_upper`.
@@ -156,7 +156,9 @@ savefig("bands.svg"); nothing # hide
     The recipes set only what the figure is made of: the data of each series (including the
     error bars of `SMFitPlot` and the band of `SampledPredictions`), the panel each series is
     drawn in, and the series type of the threshold, fitted-value and CI lines, which are
-    single values drawn as horizontal or vertical lines.
+    single values drawn as horizontal or vertical lines. A series that is out of the legend by
+    default stays out of it unless `label` is a row matrix with an entry for it, so that a
+    shorter matrix does not repeat its entries in the legend.
 
 ```@example plotting
 plot(SMFitPlot(sm, data, fit); cm_param_set_index = 2, color = [:black :darkorange],
