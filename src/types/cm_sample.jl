@@ -153,10 +153,13 @@ julia> size(cm_sample.params)
 (3, 2)
 ```
 
-!!! tierdev
-    When interpolation for scattered layouts is implemented, consider a `kdtree::KDTree` field
-    (from NearestNeighbors.jl) built in the constructor, so that local methods (inverse distance
-    weighting, local RBF with k nearest neighbors) do not rebuild it per call.
+# Extended help
+
+## Developer notes
+
+For anyone implementing interpolation for scattered layouts: consider a `kdtree::KDTree` field
+(from NearestNeighbors.jl) built in the constructor, so that local methods (inverse distance
+weighting, local RBF with k nearest neighbors) do not rebuild it per call.
 """
 struct ScatteredCMSample <: AbstractCMSample
     params :: Matrix{Float64}

@@ -111,13 +111,16 @@ julia> all(0.01 .<= draws[1, :] .<= 2.0)   # r stays within the profiled range
 true
 ```
 
-!!! tierdev
-    This function is the hook for a custom UQ method: for `MyResult <: SMUQResult`, define
-    `SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng)` and
-    [`sampleSMPredictions`](@ref) works with it. Without a method, the call throws an
-    `ArgumentError`. The profile sampler is `_sampleFromProfiles` in `src/sampling.jl`
-    (piecewise-linear inverse CDF from a trapezoid rule, driven by Sobol points with a
-    Cranley-Patterson shift).
+# Extended help
+
+## Developer notes
+
+This function is the hook for a custom UQ method: for `MyResult <: SMUQResult`, define
+`SmoreBase.sampleSMParameters(r::MyResult; nSamples, rng)` and
+[`sampleSMPredictions`](@ref) works with it. Without a method, the call throws an
+`ArgumentError`. The profile sampler is `_sampleFromProfiles` in `src/sampling.jl`
+(piecewise-linear inverse CDF from a trapezoid rule, driven by Sobol points with a
+Cranley-Patterson shift).
 """
 function sampleSMParameters(
     uq::SMUQResult;
@@ -182,11 +185,14 @@ julia> all(0.3 .<= draws[1, :] .<= 0.9) && all(3.0 .<= draws[2, :] .<= 5.0)
 true
 ```
 
-!!! tierdev
-    This is the flat-profile case of `sampleSMParameters` in closed form, `lb + u·(ub − lb)`:
-    it shares `_sobolUnit` with the profile sampler, uses the random number generator in the same
-    way, and builds no curve objects. The tests assert that the result is bit-identical to
-    sending flat profiles through the profile sampler.
+# Extended help
+
+## Developer notes
+
+For anyone changing the sampler: this is the flat-profile case of `sampleSMParameters` in closed form, `lb + u·(ub − lb)`:
+it shares `_sobolUnit` with the profile sampler, uses the random number generator in the same
+way, and builds no curve objects. The tests assert that the result is bit-identical to
+sending flat profiles through the profile sampler.
 """
 function sampleSMParametersInBounds(
     lb::AbstractVector,
@@ -251,9 +257,12 @@ julia> samples.times == t
 true
 ```
 
-!!! tierdev
-    Any `SMUQResult` subtype works if it has a `sampleSMParameters` method and either a `times`
-    field or a method of the internal `SmoreBase._predictionTimes`.
+# Extended help
+
+## Developer notes
+
+Any `SMUQResult` subtype works if it has a `sampleSMParameters` method and either a `times`
+field or a method of the internal `SmoreBase._predictionTimes`.
 """
 function sampleSMPredictions(
     problem::SMFitProblem,

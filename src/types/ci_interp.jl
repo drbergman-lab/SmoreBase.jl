@@ -25,12 +25,15 @@ julia> LinearCIInterp() isa AbstractCIInterpolator
 true
 ```
 
-!!! tierdev
-    The interpolant is built by the internal
-    `SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, method)`, where the two
-    tables are `[n_cm_param_sets × n_sm_params]` matrices of lower and upper CI ends. It returns
-    a callable `get_bounds(θ_CM) -> (lb, ub)`. A new method is a subtype of
-    `AbstractCIInterpolator` plus a `_buildBoundsInterpolant` method for it.
+# Extended help
+
+## Developer notes
+
+For anyone adding an interpolation method: the interpolant is built by the internal
+`SmoreBase._buildBoundsInterpolant(cm_sample, lb_table, ub_table, method)`, where the two
+tables are `[n_cm_param_sets × n_sm_params]` matrices of lower and upper CI ends. It returns
+a callable `get_bounds(θ_CM) -> (lb, ub)`. A new method is a subtype of
+`AbstractCIInterpolator` plus a `_buildBoundsInterpolant` method for it.
 """
 abstract type AbstractCIInterpolator end
 

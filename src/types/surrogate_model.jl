@@ -14,11 +14,14 @@ julia> CustomSurrogateModel(fn = (t, p, condition) -> reshape(p[1] .* t, :, 1)) 
 true
 ```
 
-!!! tierdev
-    A subtype needs one method, `SmoreBase._evaluate(sm, t, p, condition) -> Matrix`, with rows
-    for the times in `t` and columns for the output variables. Without it, fitting throws
-    `No _evaluate method defined for <type>`. See the "Custom surrogate model types" page of the
-    manual.
+# Extended help
+
+## Developer notes
+
+A subtype needs one method, `SmoreBase._evaluate(sm, t, p, condition) -> Matrix`, with rows
+for the times in `t` and columns for the output variables. Without it, fitting throws
+`No _evaluate method defined for <type>`. See the "Custom surrogate model types" page of the
+manual.
 """
 abstract type AbstractSurrogateModel end
 

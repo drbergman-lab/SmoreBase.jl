@@ -11,11 +11,14 @@ julia> ProfileLikelihood() isa AbstractUQMethod
 true
 ```
 
-!!! tierdev
-    A new method is a subtype `MyMethod <: AbstractUQMethod`, a result type
-    `MyResult <: SMUQResult`, and methods of `quantifyUncertainty(::MyMethod, ::SMFitProblem, ...)`
-    and `sampleSMParameters(::MyResult; nSamples, rng)`. See the "Custom UQ methods" page of the
-    manual.
+# Extended help
+
+## Developer notes
+
+A new method is a subtype `MyMethod <: AbstractUQMethod`, a result type
+`MyResult <: SMUQResult`, and methods of `quantifyUncertainty(::MyMethod, ::SMFitProblem, ...)`
+and `sampleSMParameters(::MyResult; nSamples, rng)`. See the "Custom UQ methods" page of the
+manual.
 """
 abstract type AbstractUQMethod end
 

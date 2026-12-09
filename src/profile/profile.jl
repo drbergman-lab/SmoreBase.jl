@@ -71,12 +71,15 @@ julia> curve.ci_lower < 0.6 < curve.ci_upper   # both sides bounded
 true
 ```
 
-!!! tierdev
-    To add a method, define `MyMethod <: AbstractUQMethod` and
-    `quantifyUncertainty(::MyMethod, ::SMFitProblem, ::SMFitResult, ...)` methods returning a
-    subtype of [`SMUQResult`](@ref). Each existing method has one fixed return type; the no-index
-    form calls the vector form with `1:n_cm_param_sets(problem.data)`, which maps the
-    single-index form over the indices with the resolved executor.
+# Extended help
+
+## Developer notes
+
+To add a method, define `MyMethod <: AbstractUQMethod` and
+`quantifyUncertainty(::MyMethod, ::SMFitProblem, ::SMFitResult, ...)` methods returning a
+subtype of [`SMUQResult`](@ref). Each existing method has one fixed return type; the no-index
+form calls the vector form with `1:n_cm_param_sets(problem.data)`, which maps the
+single-index form over the indices with the resolved executor.
 """
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem, fitResult::SMFitResult;
                               executor = :serial)
