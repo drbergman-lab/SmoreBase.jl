@@ -334,7 +334,7 @@ Making each step able to write its result to disk and read it back enables Nextf
 
 `RecipesBase` is a weak dependency. The Plots extension (`SmoreBasePlotsExt`) activates when `RecipesBase` is loaded.
 
-There is **no Makie extension**. Shipping opinionated `Makie.plot(r) -> Figure` methods conflicted with the composability Makie users expect (they could not customize legend, scale, limits, or layout without reaching into `fig.content`), and the methods duplicated domain knowledge the Plots recipes already encode without adding capability — Makie's rendering, interactivity, and layout power are available to users with or without an extension. Instead, the result types expose their data and `docs/src/plotting.md` shows Makie users how to build each figure directly.
+There is **no Makie extension**. Shipping opinionated `Makie.plot(r) -> Figure` methods conflicted with the composability Makie users expect (they could not customize legend, scale, limits, or layout without reaching into `fig.content`), and the methods duplicated domain knowledge the Plots recipes already encode without adding capability — Makie's rendering, interactivity, and layout power are available to users with or without an extension. Instead, the result types expose their data and `docs/src/ext/plotting.md` shows Makie users how to build each figure directly.
 
 `SMFitPlot` is a plain wrapper struct defined in the main package (not an extension) so the Plots extension can dispatch on it.
 
@@ -348,15 +348,19 @@ There is **no Makie extension**. Shipping opinionated `Makie.plot(r) -> Figure` 
 **Custom attributes:**
 - `band_quantile::Float64 = 0.9` on `SampledPredictions`
 - `cm_param_set_index::Int = 1`, `condition_index::Int = 1` on `SMFitPlot`
-- Colorblind-friendly colors: `#0072B2` (converged) / `#D55E00` (not converged)
+- Colorblind-friendly default colors: `#0072B2` (converged) / `#D55E00` (not converged)
+
+**Attributes passed to `plot`:** every Plots.jl attribute passed to `plot` takes precedence over the recipe's default (titles, labels, colors, line widths and styles, the band's `fillalpha`, the layout). The recipes force only the data of each series (including `yerror` and `ribbon`), the subplot of each series, and the series type of the threshold, fitted-value and CI lines (`:hline`, `:vline`). Series order is fixed and documented, so row-matrix attributes line up: `SMFitPlot` per panel SM line then CM data; `SMFitResult` per panel converged then not converged (a series with no points is left out); `ProfileCurve` profile, threshold, fitted value, lower CI end, upper CI end (CI ends only when bounded), panels in order for `ProfileLikelihoodResult`; `SampledPredictions` one series per panel. A series that is out of the legend by default (panels after the first of `SMFitResult`, the upper CI end) gets the caller's label only when `label` is a row matrix with an entry for it.
 
 **Testing:**
 - `RecipesBase.apply_recipe(Dict{Symbol,Any}(), obj)` exercises each recipe without a backend
+- Attributes put in that dictionary must reach every series in place of the recipe's defaults
 
 **Acceptance criteria:**
 - All `apply_recipe` calls return non-empty results without errors.
+- A title, label, line width, color and `fillalpha` passed to `plot` win over the recipe's defaults; with none passed, the figures look as specified above.
 - Loading SmoreBase without any plotting backend does not error.
-- `docs/src/plotting.md` documents the Plots recipes and states there is no Makie extension (result types expose public fields for users who build their own).
+- `docs/src/ext/plotting.md` documents the Plots recipes and states there is no Makie extension (result types expose public fields for users who build their own).
 
 ---
 

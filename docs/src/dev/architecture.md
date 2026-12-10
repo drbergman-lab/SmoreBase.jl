@@ -93,6 +93,15 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
       `AbstractCMDataSlice` makes passing unsliced data a `MethodError`.
     - **The fitted value is a profile value.** Code that reads a profile, including the plot
       recipe, takes `argmax(log_likelihoods)` as the fitted value's position.
+    - **Plot attributes are defaults.** The recipes set appearance with `-->`, which a value
+      passed to `plot` replaces. `:=` is kept for the data of a series (with `yerror` and
+      `ribbon`), the `subplot` of each series, and the series type of the `:hline` and `:vline`
+      series. A series that is out of the legend by default takes `label := ""` unless the
+      caller's `label` matrix has an entry for its position (`_hasLabelFor`); the
+      `ProfileLikelihoodResult` recipe passes the position of each panel's first series to the
+      `ProfileCurve` recipe in the internal attribute `_profile_series_offset`. The order of
+      the `@series` blocks is part of the interface, because Plots.jl slices row-matrix
+      attributes by series position.
     - **Result types are used by other packages and by saved files.** Field names and order of
       `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult` and `CIBoundsInterpolant` are
       relied on by SmoreFit.jl, SmoreGSA.jl and JLD2 files written from them.
