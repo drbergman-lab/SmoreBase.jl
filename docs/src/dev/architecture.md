@@ -31,7 +31,8 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `ext/SmoreBaseOrdinaryDiffEqExt.jl` | `_evaluate` for `ODESurrogateModel`; loaded with OrdinaryDiffEq.jl |
     | `ext/SmoreBasePhysiCellModelManagerExt.jl` | `CMData` and `CMSample` methods for PCMM objects; loaded with PhysiCellModelManager.jl |
     | `ext/SmoreBasePlotsExt.jl` | plot recipes for `SMFitPlot`, `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions`; loaded with RecipesBase.jl |
-    | `test/runtests.jl` | the whole test suite, one `@testset` per feature |
+    | `test/runtests.jl` | the main test suite, one `@testset` per feature |
+    | `test/pcmm/runtests.jl`, `test/pcmm/Project.toml` | the PhysiCellModelManager.jl extension tests and their own environment |
     | `docs/make.jl` | the documentation build; `tierAssets(@__DIR__)` from DocumenterTiers.jl writes the depth selector's `docs/src/assets/tiers.css` and `tiers.js` (both git-ignored) and checks the tier order of every page |
     | `docs/Project.toml` | the docs environment, with DocumenterTiers.jl next to Documenter.jl |
 
@@ -112,14 +113,21 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
 ## Tests
 
 !!! tierdev
-    The suite is one file, `test/runtests.jl`, with a `@testset` per feature. It loads
-    OrdinaryDiffEq.jl, PhysiCellModelManager.jl, RecipesBase.jl and JLD2.jl, so all three
-    extensions are exercised; the PhysiCellModelManager.jl tests need no PhysiCell project
-    because they call `_cmDataFromSeries` with made-up series.
-
-    Run everything, from the repository root, with
+    The main suite is one file, `test/runtests.jl`, with a `@testset` per feature. It loads
+    OrdinaryDiffEq.jl, RecipesBase.jl and JLD2.jl, so the ODE and plotting extensions are
+    exercised. Run it, from the repository root, with
     `julia --project=. -e 'using Pkg; Pkg.test()'`. The file runs from top to bottom; there
     is no switch to select a single test set.
+
+    The PhysiCellModelManager.jl extension is tested separately, by `test/pcmm/runtests.jl`
+    in the environment `test/pcmm/Project.toml`, which takes SmoreBase.jl from the checkout
+    through a `[sources]` entry (Julia 1.11 or later). PhysiCellModelManager.jl brings in
+    ModelManager.jl and its dependencies, whose compat bounds would otherwise cap the
+    versions the main suite resolves; kept apart, the main suite tests SmoreBase.jl against
+    the newest versions its own `[compat]` allows, and a conflict in PhysiCellModelManager.jl's
+    dependencies fails only the "PCMM extension" CI job. These tests need no PhysiCell
+    project because they call `_cmDataFromSeries` with made-up series. Run them with
+    `julia --project=test/pcmm -e 'using Pkg; Pkg.instantiate(); include("test/pcmm/runtests.jl")'`.
 
     Docstring examples are doctests. They run in the documentation build
     (`julia --project=docs docs/make.jl`), and on their own with

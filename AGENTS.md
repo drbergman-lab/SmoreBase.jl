@@ -134,6 +134,9 @@ Run all of these from the repository root. The shell may set `JULIA_PROJECT`; al
 # tests (about one minute once precompiled)
 julia --project=. -e 'using Pkg; Pkg.test()'
 
+# PhysiCellModelManager.jl extension tests (own environment; Julia 1.11 or later)
+julia --project=test/pcmm -e 'using Pkg; Pkg.instantiate(); include("test/pcmm/runtests.jl")'
+
 # docs: set up the docs environment once, then build
 julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
 julia --project=docs docs/make.jl
@@ -142,7 +145,7 @@ julia --project=docs docs/make.jl
 julia --project=docs -e 'using Documenter, SmoreBase; DocMeta.setdocmeta!(SmoreBase, :DocTestSetup, :(using SmoreBase); recursive=true); doctest(SmoreBase)'
 ```
 
-There is no command for a single test: `test/runtests.jl` is one file that runs from top to bottom, one `@testset` per feature.
+There is no command for a single test: `test/runtests.jl` is one file that runs from top to bottom, one `@testset` per feature. The PhysiCellModelManager.jl extension tests are not in it; they are `test/pcmm/runtests.jl`, run by the second command above and by the "PCMM extension" CI job.
 
 A clean docs build prints no warning other than `Skipping deployment` (and deprecation notices from dependencies). The build fails on a failing doctest, a broken `@ref`, an erroring `@example` block, or an exported name that has no docstring on a page (`checkdocs = :exports`).
 
@@ -157,6 +160,7 @@ A clean docs build prints no warning other than `Skipping deployment` (and depre
 - The plot recipes in `ext/SmoreBasePlotsExt.jl` set appearance attributes with `-->`, so a value passed to `plot` wins. `:=` is used only for the data of a series (including `yerror` and `ribbon`), `subplot`, and the series type of the `:hline` and `:vline` series. A series that is out of the legend by default (later panels of `SMFitResult`, the upper CI end) takes `label := ""` unless the caller's `label` matrix has an entry for its position (`_hasLabelFor`). The order of the `@series` blocks is user-facing, because Plots.jl slices row-matrix attributes by series position; it is documented in the recipe docstrings and on `docs/src/ext/plotting.md`. The tests in "Plots — attributes passed to plot take precedence" fail if an attribute is forced.
 - Field names and order of `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult` and `CIBoundsInterpolant` are used by SmoreFit.jl, SmoreGSA.jl and by JLD2 files saved from them.
 - ThreadsX.jl and Distributed are not dependencies, weak or strong (the weak dependencies are listed under "Julia environment" above): `_resolveExecutor` looks them up among the loaded modules when `executor = :threads` or `:distributed` is used.
+- PhysiCellModelManager.jl is not in the `[targets] test` list of `Project.toml`. Its tests run in `test/pcmm/` with their own environment, so that its dependency tree (ModelManager.jl and below) does not cap the versions the main test suite resolves. Do not move them back.
 
 ## Documentation layout
 
