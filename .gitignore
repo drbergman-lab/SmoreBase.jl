@@ -3,6 +3,7 @@
 *.jl.mem
 /Manifest*.toml
 /docs/Manifest*.toml
+/test/pcmm/Manifest*.toml
 /docs/build/
 
 .DS_Store

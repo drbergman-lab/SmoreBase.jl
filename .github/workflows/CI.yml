@@ -53,6 +53,40 @@ jobs:
           files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+  pcmm:
+    # The PhysiCellModelManager.jl extension is tested in its own environment
+    # (test/pcmm/Project.toml), so that PhysiCellModelManager.jl's dependency tree
+    # does not cap the versions the main test job resolves.
+    name: PCMM extension - Julia 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - uses: julia-actions/cache@v3
+        with:
+          cache-artifacts: true
+          cache-packages: true
+          cache-registries: false
+
+      - name: Add BergmanLabRegistry
+        run: julia -e 'import Pkg; Pkg.Registry.add("General"); Pkg.Registry.add(Pkg.RegistrySpec(url="https://github.com/drbergman-lab/BergmanLabRegistry.git"))'
+
+      - name: Instantiate test/pcmm
+        run: julia --project=test/pcmm --color=yes -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
+      - name: Run PCMM extension tests
+        run: julia --project=test/pcmm --color=yes --check-bounds=yes --code-coverage=@ test/pcmm/runtests.jl
+      - uses: julia-actions/julia-processcoverage@v1
+      - uses: codecov/codecov-action@v7
+        with:
+          files: lcov.info
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
   docs:
     name: Documentation
     runs-on: ubuntu-latest

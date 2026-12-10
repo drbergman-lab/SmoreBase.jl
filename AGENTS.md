@@ -134,6 +134,9 @@ Run all of these from the repository root. The shell may set `JULIA_PROJECT`; al
 # tests (about one minute once precompiled)
 julia --project=. -e 'using Pkg; Pkg.test()'
 
+# PhysiCellModelManager.jl extension tests (own environment; Julia 1.11 or later)
+julia --project=test/pcmm -e 'using Pkg; Pkg.instantiate(); include("test/pcmm/runtests.jl")'
+
 # docs: set up the docs environment once, then build
 julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
 julia --project=docs docs/make.jl
@@ -142,7 +145,7 @@ julia --project=docs docs/make.jl
 julia --project=docs -e 'using Documenter, SmoreBase; DocMeta.setdocmeta!(SmoreBase, :DocTestSetup, :(using SmoreBase); recursive=true); doctest(SmoreBase)'
 ```
 
-There is no command for a single test: `test/runtests.jl` is one file that runs from top to bottom, one `@testset` per feature.
+There is no command for a single test: `test/runtests.jl` is one file that runs from top to bottom, one `@testset` per feature. The PhysiCellModelManager.jl extension tests are not in it; they are `test/pcmm/runtests.jl`, run by the second command above and by the "PCMM extension" CI job.
 
 A clean docs build prints no warning other than `Skipping deployment` (and deprecation notices from dependencies). The build fails on a failing doctest, a broken `@ref`, an erroring `@example` block, or an exported name that has no docstring on a page (`checkdocs = :exports`).
 
@@ -156,6 +159,7 @@ A clean docs build prints no warning other than `Skipping deployment` (and depre
 - The fitted value is always one of a profile's values; the plot recipe and `_computeCI` start from `argmax(log_likelihoods)`.
 - Field names and order of `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult` and `CIBoundsInterpolant` are used by SmoreFit.jl, SmoreGSA.jl and by JLD2 files saved from them.
 - ThreadsX.jl and Distributed are not dependencies, weak or strong (the weak dependencies are listed under "Julia environment" above): `_resolveExecutor` looks them up among the loaded modules when `executor = :threads` or `:distributed` is used.
+- PhysiCellModelManager.jl is not in the `[targets] test` list of `Project.toml`. Its tests run in `test/pcmm/` with their own environment, so that its dependency tree (ModelManager.jl and below) does not cap the versions the main test suite resolves. Do not move them back.
 
 ## Documentation layout
 

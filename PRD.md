@@ -385,7 +385,7 @@ There is **no Makie extension**. Shipping opinionated `Makie.plot(r) -> Figure` 
 **Core change:** zero/`NaN` σ are left in the data; `SMFitProblem` rejects them under `GaussianNLL` (see Feature: SMFitProblem).
 
 **Acceptance criteria:**
-- Extension tests (PCMM loaded, no PhysiCell project) cover aggregation, cell-type selection, time units, `obs_times`, single-replicate NaN σ, and every error path.
+- Extension tests (PCMM loaded, no PhysiCell project) cover aggregation, cell-type selection, time units, `obs_times`, single-replicate NaN σ, and every error path. They live in `test/pcmm/` with their own environment and run in their own CI job, so PCMM's dependencies do not constrain the versions the main test suite resolves.
 - On a real PCMM grid sampling, the result matches the hand-built CMData from the project script it replaces.
 
 **Out of scope (deferred):**
