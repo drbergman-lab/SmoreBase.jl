@@ -15,4 +15,5 @@ ThreadsX = "ac1d9e8a-700a-412c-b207-f0111f4b6c0d"
 [compat]
 Documenter = "1.17.0"
 DocumenterTiers = "0.1"
+OrdinaryDiffEq = "7"
 PhysiCellModelManager = "0.6"
