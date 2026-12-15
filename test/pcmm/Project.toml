@@ -1,0 +1,12 @@
+[deps]
+PhysiCellModelManager = "7582d1aa-5e58-4d65-a123-4418a61a2644"
+SmoreBase = "5c232813-7b28-4e6f-a96c-e027eca8fd3b"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+SmoreBase = {path = "../.."}
+
+[compat]
+PhysiCellModelManager = "0.6"
+julia = "1.11"

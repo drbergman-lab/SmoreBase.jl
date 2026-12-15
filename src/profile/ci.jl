@@ -99,7 +99,7 @@ end
 
 function _warnDegenerateCI(ci_lower, ci_upper, parameter_name)
     hint = "This indicates a degenerate profile, e.g. -Inf log-likelihood at the points " *
-           "neighbouring the MLE or a zero-width sweep. Silence with `setDegenerateCIWarnings(false)`."
+           "neighboring the MLE or a zero-width sweep. Silence with `setDegenerateCIWarnings(false)`."
     if (!isnothing(ci_lower) && isnan(ci_lower)) || (!isnothing(ci_upper) && isnan(ci_upper))
         @warn "Profile-likelihood CI for parameter `$(parameter_name)` has a NaN bound " *
               "(ci_lower = $(ci_lower), ci_upper = $(ci_upper)). " * hint
