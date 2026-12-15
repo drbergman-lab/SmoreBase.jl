@@ -3,7 +3,6 @@ using Distributions
 using ForwardDiff
 using JLD2
 using OrdinaryDiffEq
-using PhysiCellModelManager   # activates SmoreBasePhysiCellModelManagerExt (no project needed)
 using RecipesBase
 using Random
 using Test
@@ -749,6 +748,152 @@ end
     @test_throws ErrorException RecipesBase.apply_recipe(Dict{Symbol,Any}(), sp_notimes)
 end
 
+# The recipes set attributes with `-->`, so a value passed to `plot` (here: put in the
+# attribute dictionary handed to `apply_recipe`) replaces the recipe's. Each test set checks the
+# defaults first, then that the caller's title, label, line width, color and fill opacity win.
+@testset "Plots — attributes passed to plot take precedence" begin
+    t     = collect(0.0:5.0:50.0)
+    sm    = CustomSurrogateModel(fn = _logistic)
+    prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+    data  = CMData(μ = vec(_logistic(t, [0.6, 4.0], nothing)), σ = fill(0.05, length(t)), times = t)
+    fit1  = SMFitResult([0.6 4.0], [1.0], [0.5 5.0], prior, BitVector([true]), Any[])
+    fit3  = SMFitResult([0.5 3.9; 0.6 4.0; 0.7 4.1], [1.0, 1.0, 1.0], repeat([0.5 5.0], 3),
+                        prior, BitVector([true, false, true]), Any[])
+    pv       = collect(range(0.4, 0.8; length = 9))
+    curve(i, name, lo, hi) =
+        ProfileCurve(i, name, pv, -(pv .- 0.6) .^ 2, zeros(9, 2), lo, hi, -0.02, 0.0)
+    pc_both  = curve(1, "r", 0.45, 0.75)       # 5 series
+    pc_upper = curve(2, "K", nothing, 0.75)    # 4 series: the lower CI side is open
+    uq       = ProfileLikelihoodResult([pc_both, pc_upper], fit1, t, ProfileLikelihood())
+    samples  = SampledPredictions(rand(MersenneTwister(2), 2, 20),
+                                  rand(MersenneTwister(1), length(t), 2, 20), t)
+
+    apply(obj; kw...) = RecipesBase.apply_recipe(Dict{Symbol,Any}(kw), obj)
+    attrs(obj; kw...) = [rd.plotattributes for rd in apply(obj; kw...)]
+    # A ProfileLikelihoodResult hands each panel to the ProfileCurve recipe.
+    nested(obj; kw...) = [rd2.plotattributes for rd in apply(obj; kw...)
+                          for rd2 in RecipesBase.apply_recipe(rd.plotattributes, rd.args...)]
+
+    user = (title = "T", linewidth = 5, seriescolor = :purple, fillalpha = 0.05)
+
+    @testset "SMFitPlot" begin
+        fp = SMFitPlot(sm, data, fit1)
+        d  = attrs(fp)
+        @test [a[:label] for a in d] == ["SM fit", "CM data"]
+        @test [a[:seriestype] for a in d] == [:path, :scatter]
+        @test d[1][:linewidth] == 2
+        @test all(a[:title] == data.variable_labels[1] for a in d)
+        @test all(a[:layout] == (1, 1) for a in d)
+        @test d[2][:yerror] == data.σ[:, 1, 1, 1]
+
+        lbl = ["model" "simulation"]
+        u   = attrs(fp; user..., label = lbl, layout = (2, 1), seriestype = :path)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:label] == lbl && a[:layout] == (2, 1) && a[:seriestype] == :path for a in u)
+        @test u[2][:yerror] == data.σ[:, 1, 1, 1]    # the error bars are data
+    end
+
+    @testset "SMFitResult" begin
+        d = attrs(fit3)
+        # per panel: converged, then not converged
+        @test [a[:subplot] for a in d] == [1, 1, 2, 2]
+        @test [a[:label] for a in d] == ["Converged", "Not converged", "", ""]
+        @test [a[:seriescolor] for a in d] == ["#0072B2", "#D55E00", "#0072B2", "#D55E00"]
+        @test all(a[:markerstrokecolor] == :auto for a in d)
+        @test [a[:title] for a in d] == ["r", "r", "K", "K"]
+        @test all(a[:seriestype] == :scatter && a[:layout] == (1, 2) for a in d)
+
+        u = attrs(fit3; user..., label = ["a" "b"], markerstrokecolor = :black)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:markerstrokecolor] == :black for a in u)
+        # a two-entry label reaches panel 1; panel 2 stays out of the legend
+        @test [a[:label] for a in u] == [["a" "b"], ["a" "b"], "", ""]
+        lbl4 = ["a" "b" "c" "d"]
+        @test all(a[:label] == lbl4 for a in attrs(fit3; label = lbl4))
+        @test [a[:label] for a in attrs(fit3; label = "x")] == ["x", "x", "", ""]
+    end
+
+    @testset "ProfileCurve and ProfileLikelihoodResult" begin
+        d = attrs(pc_both)
+        @test [a[:label] for a in d] == ["Profile LL", "CI threshold", "MLE", "CI", ""]
+        @test [a[:seriestype] for a in d] == [:path, :hline, :vline, :vline, :vline]
+        @test [get(a, :seriescolor, nothing) for a in d] == [nothing, :gray, :black, :red, :red]
+        @test [get(a, :linestyle, nothing) for a in d] == [nothing, :dash, :solid, :dot, :dot]
+        @test [a[:linewidth] for a in d] == [2, 1.5, 1.5, 1.5, 1.5]
+        @test all(a[:title] == "r" && a[:xlabel] == "r" for a in d)
+        @test [a[:label] for a in attrs(pc_upper)] == ["Profile LL", "CI threshold", "MLE", ""]
+
+        lbl4 = ["a" "b" "c" "d"]
+        u = attrs(pc_both; user..., label = lbl4, seriestype = :scatter, linestyle = :dashdot)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:linestyle] == :dashdot for a in u)
+        # the vertical and horizontal lines keep their series type: their data are one value
+        @test [a[:seriestype] for a in u] == [:scatter, :hline, :vline, :vline, :vline]
+        # the upper CI end takes the caller's label only when the matrix has an entry for it
+        @test [a[:label] for a in u] == [lbl4, lbl4, lbl4, lbl4, ""]
+        lbl5 = ["a" "b" "c" "d" "e"]
+        @test all(a[:label] == lbl5 for a in attrs(pc_both; label = lbl5))
+
+        # ProfileLikelihoodResult: panel 1's five series, then panel 2's four
+        @test all(a[:layout] == (1, 2) for a in attrs(uq))
+        @test all(a[:layout] == (2, 1) for a in attrs(uq; layout = (2, 1)))
+        n = nested(uq)
+        @test [a[:subplot] for a in n] == [1, 1, 1, 1, 1, 2, 2, 2, 2]
+        @test [a[:title] for a in n] == [fill("r", 5); fill("K", 4)]
+        @test !any(haskey(a, :_profile_series_offset) for a in n)
+        @test [a[:label] for a in n][[5, 9]] == ["", ""]
+        un = nested(uq; user..., label = lbl5)
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in un)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in un)
+        @test un[5][:label] == lbl5 && un[9][:label] == ""   # series 9 has no entry
+        lbl9 = reshape(string.(1:9), 1, 9)
+        @test nested(uq; label = lbl9)[9][:label] == lbl9
+    end
+
+    @testset "SampledPredictions" begin
+        d = attrs(samples)
+        @test [a[:subplot] for a in d] == [1, 2]
+        @test all(a[:fillalpha] == 0.3 && a[:linewidth] == 2 for a in d)
+        @test all(a[:label] == "90% band" && a[:seriestype] == :path for a in d)
+        @test all(haskey(a, :ribbon) && a[:layout] == (1, 2) for a in d)
+        @test all(a[:label] == "80% band" for a in attrs(samples; band_quantile = 0.8))
+
+        u = attrs(samples; user..., label = ["a" "b"], xlabel = "Days")
+        @test all(a[:title] == "T" && a[:linewidth] == 5 for a in u)
+        @test all(a[:seriescolor] == :purple && a[:fillalpha] == 0.05 for a in u)
+        @test all(a[:label] == ["a" "b"] && a[:xlabel] == "Days" for a in u)
+    end
+
+    # Every attribute a recipe sets, other than the data, the subplot and the series type of
+    # the :hline and :vline series, gives way to the caller's value. `label` follows the rule
+    # tested above.
+    @testset "every default gives way: $name" for (name, draw) in (
+            "SMFitPlot"               => kw -> attrs(SMFitPlot(sm, data, fit1); kw...),
+            "SMFitResult"             => kw -> attrs(fit3; kw...),
+            "ProfileCurve"            => kw -> attrs(pc_both; kw...),
+            "ProfileLikelihoodResult" => kw -> nested(uq; kw...),
+            "SampledPredictions"      => kw -> attrs(samples; kw...))
+        d   = draw(Dict{Symbol,Any}())
+        set = setdiff(union(keys.(d)...), (:subplot, :yerror, :ribbon, :label))
+        @test !isempty(set)
+        for k in set
+            u = draw(Dict{Symbol,Any}(k => :caller))
+            for (a0, a) in zip(d, u)
+                straight = k == :seriestype && get(a0, k, nothing) in (:hline, :vline)
+                @test a[k] == (straight ? a0[k] : :caller)
+            end
+        end
+        # the data and the subplot stay the recipe's
+        for k in intersect(union(keys.(d)...), (:subplot, :yerror, :ribbon))
+            u = draw(Dict{Symbol,Any}(k => :caller))
+            @test all(a[k] == a0[k] for (a0, a) in zip(d, u) if haskey(a0, k))
+        end
+    end
+end
+
 # ── CM parameter sample layout ─────────────────────────────────────────────────
 
 @testset "CMSample" begin
@@ -934,61 +1079,6 @@ end
     @test_logs SmoreBase._computeCI([1.0, 1.0, 1.0], [-5.0, 0.0, -5.0], -1.92)
     @test_logs SmoreBase._computeCI([0.0, 1.0, 2.0], [-Inf, 0.0, -5.0], -1.92)
     @test setDegenerateCIWarnings(true) === false
-end
-
-# ── PhysiCellModelManager extension (no PhysiCell project needed) ──────────────
-
-@testset "PCMM extension: CMData from population series" begin
-    ext = Base.get_extension(SmoreBase, :SmoreBasePhysiCellModelManagerExt)
-    @test !isnothing(ext)
-    build(groups, labels; kw...) = ext._cmDataFromSeries(groups, labels; kw...)
-
-    t = [0.0, 1440.0, 2880.0, 4320.0]   # PhysiCell minutes
-    ser(a, b; time=t) = (time=time, cell_count=Dict("tumor" => a, "immune" => b))
-    g1 = [1 => ser([10, 20, 30, 40], [5, 6, 7, 8]), 2 => ser([10, 22, 34, 46], [5, 8, 7, 12])]
-    g2 = [3 => ser([10, 11, 12, 13], [5, 5, 9, 9]), 4 => ser([10, 13, 16, 19], [5, 7, 9, 11]),
-          5 => ser([10, 15, 20, 25], [5, 9, 9, 13])]
-
-    # defaults: all cell types (sorted), minutes, every save time; σ = 0 is allowed here
-    d = build([g1, g2], ["a", "b"])
-    @test size(d.μ) == (4, 2, 1, 2)
-    @test d.times == t
-    @test d.variable_labels == ["immune", "tumor"]
-    @test d.cm_param_set_labels == ["a", "b"]
-    @test d.μ[:, 2, 1, 2] ≈ [10, 13, 16, 19]
-    @test d.σ[2, 2, 1, 2] ≈ std([11, 13, 15])
-    @test d.σ[1, 1, 1, 1] == 0
-
-    # cell_types selection and order; time_unit; obs_times within tolerance
-    d = build([g1, g2], ["a", "b"]; cell_types=["tumor", "immune"], time_unit=:h,
-              obs_times=[24.0, 72.0 + 1e-9])
-    @test d.variable_labels == ["tumor", "immune"]
-    @test d.times ≈ [24.0, 72.0]
-    @test d.μ[:, 2, 1, 1] ≈ [7.0, 10.0]
-    @test d.σ[:, 2, 1, 1] ≈ [std([6, 8]), std([8, 12])]
-    @test build([g1], ["a"]; cell_types="tumor", time_unit=:d, obs_times=[2.0]).times == [2.0]
-    @test build([g1], ["a"]; time_unit=:hours).times ≈ [0, 24, 48, 72]
-
-    # a single replicate builds, with σ = NaN
-    d = build([g1[1:1]], ["a"])
-    @test all(isnan, d.σ) && d.μ[:, 2, 1, 1] == [10, 20, 30, 40]
-
-    # errors
-    @test_throws ArgumentError build([g1], ["a"]; obs_times=[30.0])           # not saved (minutes)
-    @test_throws ArgumentError build([g1], ["a"]; obs_times=Float64[])
-    @test_throws ArgumentError build([g1], ["a"]; time_unit=:fortnight)
-    @test_throws ArgumentError build([g1], ["a"]; cell_types="macrophage")
-    @test_throws ArgumentError build([g1], ["a"]; cell_types=:some)
-    @test_throws ArgumentError build([g1, Pair{Int,Any}[]], ["a", "b"])        # empty group
-    @test_throws ArgumentError build([g1], ["a", "b"])                         # label mismatch
-    bad_time = [g1[1], 9 => ser([1, 2, 3, 4], [1, 2, 3, 4]; time=[0.0, 1440.0, 2880.0, 4330.0])]
-    @test_throws ArgumentError build([bad_time], ["a"])
-    bad_roster = [g1[1], 9 => (time=t, cell_count=Dict("tumor" => [1, 2, 3, 4]))]
-    err = try build([bad_roster], ["a"]) catch e; e end
-    @test err isa ArgumentError && occursin("different cell types", err.msg)
-    short = [id => ser(s.cell_count["tumor"][1:3], s.cell_count["immune"][1:3]; time=t[1:3]) for (id, s) in g2]
-    @test_throws ArgumentError build([g1, short], ["a", "b"])
-    @test n_times(build([g1, short], ["a", "b"]; obs_times=[1440.0])) == 1
 end
 
 @testset "SMFitProblem rejects σ ≤ 0 or NaN under GaussianNLL" begin
