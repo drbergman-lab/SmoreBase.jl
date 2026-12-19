@@ -89,7 +89,7 @@
 
 **Acceptance criteria:**
 - `_evaluate(sm::CustomSurrogateModel, t, p, c)` calls `sm.fn(t, p_eff, c_eff)` with the **preprocessed** `(p, condition)` and returns a matrix.
-- `_evaluate(sm::ODESurrogateModel, t, p, c)` solves the ODE from `t0` to `t[end]` (not from `t[1]`) and returns predictions at `t` via `saveat`.
+- `_evaluate(sm::ODESurrogateModel, t, p, c)` solves the ODE from `t0` to `t[end]` (not from `t[1]`) and returns predictions at `t` via `saveat`. If the solve stops before reaching every requested time (blow-up or stiffness at extreme parameters), the predictions are all `Inf`, so the loss is `Inf` and fitting or profiling continues instead of failing on a size mismatch.
 - `pre_processor` is applied before solve/evaluate (for both surrogate model types); `post_processor` is applied after. Signature: `(p, condition) -> (p_new, condition_new)`.
 
 **Future (not in v0):**
@@ -188,8 +188,10 @@
 **Behavioral specification:**
 - `abstract type AbstractUQMethod end`
 - `ProfileLikelihood <: AbstractUQMethod`:
-  - `n_points::Int = 50` — number of grid points per parameter profile
-  - `confidence_level::Float64 = 0.95`
+  - `n_points::Int = 50` — number of grid points per parameter profile; the constructor requires `n_points ≥ 2`, and profiling requires 3 when an MLE lies strictly inside its range (`ArgumentError` otherwise)
+  - `confidence_level::Float64 = 0.95` — must be in (0, 1); `ArgumentError` otherwise
+  - Fitted values outside the profile range (`bounds`) give an `ArgumentError` naming each parameter
+  - Data with no time axis: the result's `times` is `nothing`, and `sampleSMPredictions` evaluates the SM with `t = nothing`, as fitting does
   - `bounds::Union{Nothing, ParameterPrior} = nothing` — profile range; defaults to `SMFitResult` bounds
 - Public dispatch, `method` first (the extension point for future `AbstractUQMethod` subtypes — matches SmoreGSA's `_runSensitivity(method, ...)` convention):
   - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult; executor=:serial) -> Vector{ProfileLikelihoodResult}` — no index; profiles **all** cm_param_sets in `problem.data`, row-aligned. This is the default entry point.
