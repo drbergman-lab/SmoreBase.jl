@@ -257,6 +257,28 @@ end
     @test sm_int_kwargs.reltol === 1.0
 end
 
+@testset "ODESurrogateModel: a solve that stops early gives Inf predictions" begin
+    # du/dt = p*u^2 with u(0) = 1 blows up at t = 1/p, so the solver stops early for large p.
+    blowup = (du, u, p, t) -> (du[1] = p[1] * u[1]^2)
+    sm = ODESurrogateModel(ode_fn = blowup, y0 = [1.0], solver = Tsit5())
+    t  = [0.5, 1.0, 2.0, 4.0]
+
+    A_ok = SmoreBase._evaluate(sm, t, [0.1], "default")   # blow-up at t = 10, after t[end]
+    @test size(A_ok) == (4, 1)
+    @test all(isfinite, A_ok)
+
+    A_bad = SmoreBase._evaluate(sm, t, [1.0], "default")  # blow-up at t = 1
+    @test size(A_bad) == (4, 1)
+    @test all(isinf, A_bad)
+
+    # The loss is Inf rather than a DimensionMismatch, also with dual numbers (as in fitting).
+    data  = CMData(μ = vec(A_ok), σ = fill(0.1, 4), times = t)
+    obj   = SmoreBase._buildObjective(sm, SmoreBase._sliceCmParamSet(data, 1), ConditionSpec(), GaussianNLL())
+    @test isfinite(obj([0.1], nothing))
+    @test obj([1.0], nothing) == Inf
+    @test ForwardDiff.gradient(p -> obj(p, nothing), [1.0]) isa Vector
+end
+
 # ── Loss functions ─────────────────────────────────────────────────────────────
 
 @testset "GaussianNLL" begin
@@ -579,6 +601,45 @@ end
     @test length(uq_subset) == 2
     @test uq_subset[1].profiles[1].profile_values ≈ uq_all[3].profiles[1].profile_values
     @test uq_subset[2].profiles[1].profile_values ≈ uq_all[1].profiles[1].profile_values
+end
+
+@testset "ProfileLikelihood on data with no time axis" begin
+    # Endpoint data: two variables, one value each, no times.
+    _endpoint = (t, p, _cond) -> reshape([p[1], p[1] * p[2]], 1, 2)
+    data  = CMData(μ = [0.6, 2.4], σ = [0.05, 0.05], variables = ["a", "b"])
+    @test data.times === nothing
+    prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+    prob  = SMFitProblem(CustomSurrogateModel(fn = _endpoint), data, prior)
+
+    uq = quantifyUncertainty(ProfileLikelihood(n_points = 11), prob, 1)
+    @test uq isa ProfileLikelihoodResult
+    @test uq.times === nothing
+    @test length(uq.profiles) == 2
+
+    samples = sampleSMPredictions(prob, uq; nSamples = 5)
+    @test size(samples.predictions) == (1, 2, 5)
+    @test samples.times === nothing
+end
+
+@testset "ProfileLikelihood rejects invalid settings" begin
+    @test_throws ArgumentError ProfileLikelihood(n_points = 1)
+    @test_throws ArgumentError ProfileLikelihood(confidence_level = 0.0)
+    @test_throws ArgumentError ProfileLikelihood(confidence_level = 1.0)
+    @test_throws ArgumentError ProfileLikelihood(confidence_level = 1.5)
+    @test ProfileLikelihood(n_points = 2).n_points == 2
+
+    t     = collect(0.0:5.0:50.0)
+    data  = CMData(μ = vec(_logistic(t, [0.6, 4.0], nothing)), σ = 0.05 .* ones(length(t)), times = t)
+    prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+    prob  = SMFitProblem(CustomSurrogateModel(fn = _logistic), data, prior)
+    fit   = fitSurrogate(prob, [0.5 5.0])
+
+    # A fitted value strictly inside its range needs at least 3 points.
+    @test_throws ArgumentError quantifyUncertainty(ProfileLikelihood(n_points = 2), prob, fit, 1)
+
+    # The profile range must contain the fitted values (K ≈ 4 lies above 3).
+    narrow = ParameterPrior([0.01, 0.5], [2.0, 3.0]; names = ["r", "K"])
+    @test_throws ArgumentError quantifyUncertainty(ProfileLikelihood(n_points = 11, bounds = narrow), prob, fit, 1)
 end
 
 # ── sampleSMPredictions ───────────────────────────────────────────────────────

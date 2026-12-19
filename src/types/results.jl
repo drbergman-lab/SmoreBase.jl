@@ -131,7 +131,8 @@ What [`quantifyUncertainty`](@ref) returns for one CM parameter set with the
 - `profiles` — one [`ProfileCurve`](@ref) per SM parameter, in the order of the prior's names
 - `fit_result` — the [`SMFitResult`](@ref) whose fitted values the profiles are built around. It
   is the whole fit, with all CM parameter sets, not only the row that was profiled
-- `times` — the data's time grid (used by [`sampleSMPredictions`](@ref))
+- `times` — the data's time grid (used by [`sampleSMPredictions`](@ref)); `nothing` when the
+  data has no time axis
 - `method` — the `ProfileLikelihood` settings that produced these profiles (`n_points`,
   `confidence_level`, `bounds`), as passed to `quantifyUncertainty`; required, so a result
   built by hand must supply the settings too
@@ -165,7 +166,7 @@ julia> result.method.n_points, result.times == t, size(result.fit_result.paramet
 struct ProfileLikelihoodResult{T<:Real} <: SMUQResult
     profiles::Vector{ProfileCurve{T}}
     fit_result::SMFitResult{T}
-    times::Vector{T}
+    times::Union{Nothing,Vector{T}}
     method::ProfileLikelihood
 end
 
