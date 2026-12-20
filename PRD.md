@@ -89,7 +89,7 @@
 
 **Acceptance criteria:**
 - `_evaluate(sm::CustomSurrogateModel, t, p, c)` calls `sm.fn(t, p_eff, c_eff)` with the **preprocessed** `(p, condition)` and returns a matrix.
-- `_evaluate(sm::ODESurrogateModel, t, p, c)` solves the ODE from `t0` to `t[end]` (not from `t[1]`) and returns predictions at `t` via `saveat`. If the solve stops before reaching every requested time (blow-up or stiffness at extreme parameters), the predictions are all `Inf`, so the loss is `Inf` and fitting or profiling continues instead of failing on a size mismatch.
+- `_evaluate(sm::ODESurrogateModel, t, p, c)` solves the ODE from `t0` to `t[end]` (not from `t[1]`) and returns predictions at `t` via `saveat`. If the solve fails (a failure return code from blow-up, stiffness or too many steps at extreme parameters) or the ODE function throws a `DomainError` (for example `log` of a negative state), the predictions are all `Inf`, so the loss is `Inf` and fitting or profiling continues. Any other error from the ODE function is rethrown. A requested time before `t0` throws an `ArgumentError`, because the solver would drop it.
 - `pre_processor` is applied before solve/evaluate (for both surrogate model types); `post_processor` is applied after. Signature: `(p, condition) -> (p_new, condition_new)`.
 
 **Future (not in v0):**

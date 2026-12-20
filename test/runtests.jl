@@ -279,6 +279,34 @@ end
     @test ForwardDiff.gradient(p -> obj(p, nothing), [1.0]) isa Vector
 end
 
+@testset "ODESurrogateModel: errors in the solve" begin
+    t = [0.5, 1.0, 2.0]
+
+    # An ODE function evaluated outside its domain throws a DomainError; that gives Inf
+    # predictions, as a failed solve does, including with dual numbers.
+    domain_fn = (du, u, p, t) -> (du[1] = -log(p[1]) * u[1])
+    sm_domain = ODESurrogateModel(ode_fn = domain_fn, y0 = [1.0], solver = Tsit5())
+    @test all(isfinite, SmoreBase._evaluate(sm_domain, t, [2.0], "default"))
+    A_domain = SmoreBase._evaluate(sm_domain, t, [-1.0], "default")
+    @test size(A_domain) == (3, 1)
+    @test all(isinf, A_domain)
+    data = CMData(μ = ones(3), σ = fill(0.1, 3), times = t)
+    obj  = SmoreBase._buildObjective(sm_domain, SmoreBase._sliceCmParamSet(data, 1), ConditionSpec(), GaussianNLL())
+    @test obj([-1.0], nothing) == Inf
+    @test ForwardDiff.gradient(p -> obj(p, nothing), [-1.0]) isa Vector
+
+    # Any other error in the ODE function is a bug and reaches the caller.
+    buggy_fn = (du, u, p, t) -> error("bug in the ODE function")
+    sm_buggy = ODESurrogateModel(ode_fn = buggy_fn, y0 = [1.0], solver = Tsit5())
+    @test_throws ErrorException SmoreBase._evaluate(sm_buggy, t, [1.0], "default")
+
+    # A requested time before t0 would be dropped by the solver, so it is an error.
+    decay_fn = (du, u, p, t) -> (du[1] = -p[1] * u[1])
+    sm_t0 = ODESurrogateModel(ode_fn = decay_fn, y0 = [1.0], solver = Tsit5(), t0 = 1.0)
+    @test_throws ArgumentError SmoreBase._evaluate(sm_t0, [0.5, 1.0, 2.0], [0.3], "default")
+    @test all(isfinite, SmoreBase._evaluate(sm_t0, [1.0, 2.0], [0.3], "default"))
+end
+
 # ── Loss functions ─────────────────────────────────────────────────────────────
 
 @testset "GaussianNLL" begin
