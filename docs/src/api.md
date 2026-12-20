@@ -75,6 +75,9 @@ ProfileLikelihood
 quantifyUncertainty
 SMUQResult
 ProfileLikelihoodResult
+ProfileLikelihoodResults
+cmParamSetIndices
+fittedParameters
 ProfileCurve
 ciBox
 setDegenerateCIWarnings

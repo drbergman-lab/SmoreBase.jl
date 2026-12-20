@@ -17,7 +17,7 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `src/types/parameter_prior.jl` | `ParameterPrior`, `_lowerBounds`, `_upperBounds` |
     | `src/types/loss.jl` | `AbstractLoss`, `GaussianNLL`, `CustomLoss`, `_computeLoss` |
     | `src/types/uq_method.jl` | `AbstractUQMethod`, `ProfileLikelihood` (settings only) |
-    | `src/types/results.jl` | `SMUQResult`, `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult`, `SampledPredictions` |
+    | `src/types/results.jl` | `SMUQResult`, `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult`, `ProfileLikelihoodResults`, `SampledPredictions` |
     | `src/types/fit_problem.jl` | `SMFitProblem`, `_validateLossData` |
     | `src/types/cm_sample.jl` | `AbstractCMSample`, `GridCMSample`, `ScatteredCMSample`, `CMSample`, `_gridIndices`, `reshapeToGrid`, `validateCMPrior`, `_validatePriorVsGrid` |
     | `src/types/ci_interp.jl` | `AbstractCIInterpolator`, `LinearCIInterp`, `RBFCIInterp`, `CIBoundsInterpolant`, `_buildBoundsInterpolant` |
@@ -64,14 +64,16 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
 
     1. Reads the range from `method.bounds`, or from `problem.prior`; throws if an end is
        infinite.
-    2. Takes the fitted vector and `L* = -fit.errors[i]`, and computes the threshold.
+    2. Takes the fitted vector and `L* = -fit.errors[i]` (or, with no fit given, fits set `i`
+       alone with `_fitOneCmParamSet`), and computes the threshold in `_profileCmParamSet`.
     3. For each SM parameter: builds the grid around the fitted value, evaluates
        `_profileLL` at the fitted value, then outward on each side, each call warm-started
        from the previous one. `_profileLL` fixes one parameter and minimizes the same
        objective over the others with the same optimizer.
     4. `_computeCI` finds the crossings; the pieces go into a `ProfileCurve`.
-    5. Returns a `ProfileLikelihoodResult` with the curves, the fit, `_times(problem.data)`
-       and the method.
+    5. Returns a `ProfileLikelihoodResult` with the set index, its fitted values, the prior,
+       the curves, `_times(problem.data)` and the method. The vector and no-index forms wrap
+       these in a `ProfileLikelihoodResults`.
 
 ## Invariants
 

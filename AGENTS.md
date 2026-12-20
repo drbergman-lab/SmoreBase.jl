@@ -110,7 +110,7 @@ Entry points, all in the single module `SmoreBase` (`src/SmoreBase.jl` holds the
 | `quantifyUncertainty(ProfileLikelihood(), problem[, fit][, index])` | `src/profile/profile.jl`, `src/profile/ci.jl` |
 | `ciBox(result)` (CI box with open sides filled; shared with SmoreFit.jl and SmoreGSA.jl) | `src/profile/ci.jl` |
 | `AbstractUQMethod`, `ProfileLikelihood(; n_points, confidence_level, bounds)` (settings) | `src/types/uq_method.jl` |
-| `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
+| `SMFitResult`, `ProfileLikelihoodResult`, `ProfileLikelihoodResults`, `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
 | `sampleSMParameters`, `sampleSMParametersInBounds`, `sampleSMPredictions` | `src/sampling.jl` |
 | `LinearCIInterp`, `_buildBoundsInterpolant` | `src/types/ci_interp.jl` |
 | `CMData(trial)`, `CMSample(trial)` for PhysiCellModelManager.jl | `ext/SmoreBasePhysiCellModelManagerExt.jl` |
@@ -153,7 +153,7 @@ A clean docs build prints no warning other than `Skipping deployment` (and depre
 ## Invariants
 
 - Array layouts. `CMData.μ` and `σ`: `[n_times, n_variables, n_conditions, n_cm_param_sets]`. `CMData.Σ`: `[n_variables, n_variables, n_times, n_conditions, n_cm_param_sets]`. `SMFitResult.parameters`: `[n_cm_param_sets × n_sm_params]`. Sampled parameters: `[n_sm_params × nSamples]`. Predictions: `[n_times × n_variables × nSamples]`. SmoreFit.jl and SmoreGSA.jl index these directly.
-- Row `k` of a CM sample, index `k` on the last axis of the data, row `k` of `SMFitResult.parameters` and element `k` of the vector returned by `quantifyUncertainty` are the same CM parameter set.
+- Row `k` of a CM sample, index `k` on the last axis of the data, row `k` of `SMFitResult.parameters` and element `k` of what the no-index `quantifyUncertainty` returns (the other forms follow the requested order; each element names its set in `cm_param_set_index`) are the same CM parameter set.
 - `SMFitResult.errors` is the objective value. The profile threshold is computed from `-errors[i]`, so the loss must be a negative log-likelihood for the CIs to mean anything.
 - The objective is differentiated with ForwardDiff.jl. `_evaluate` and `_computeLoss` receive dual numbers; do not convert to `Float64` anywhere on that path.
 - `_computeLoss` takes an `AbstractCMDataSlice`, never unsliced data.
