@@ -110,7 +110,7 @@ Entry points, all in the single module `SmoreBase` (`src/SmoreBase.jl` holds the
 | `quantifyUncertainty(ProfileLikelihood(), problem[, fit][, index])` | `src/profile/profile.jl`, `src/profile/ci.jl` |
 | `ciBox(result)` (CI box with open sides filled; shared with SmoreFit.jl and SmoreGSA.jl) | `src/profile/ci.jl` |
 | `AbstractUQMethod`, `ProfileLikelihood(; n_points, confidence_level, bounds)` (settings) | `src/types/uq_method.jl` |
-| `SMFitResult`, `ProfileLikelihoodResult`, `ProfileLikelihoodResults`, `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
+| `SMFitResult`, `ProfileLikelihoodResult`, `ProfileLikelihoodCollection` (alias), `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
 | `sampleSMParameters`, `sampleSMParametersInBounds`, `sampleSMPredictions` | `src/sampling.jl` |
 | `LinearCIInterp`, `_buildBoundsInterpolant` | `src/types/ci_interp.jl` |
 | `CMData(trial)`, `CMSample(trial)` for PhysiCellModelManager.jl | `ext/SmoreBasePhysiCellModelManagerExt.jl` |

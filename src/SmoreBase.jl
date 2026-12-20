@@ -53,7 +53,7 @@ export AbstractSurrogateModel, ODESurrogateModel, CustomSurrogateModel
 export ConditionSpec, ParameterPrior
 export AbstractLoss, GaussianNLL, CustomLoss
 export AbstractUQMethod, ProfileLikelihood
-export SMFitProblem, SMFitResult, SMUQResult, ProfileLikelihoodResult, ProfileLikelihoodResults, ProfileCurve, SampledPredictions
+export SMFitProblem, SMFitResult, SMUQResult, ProfileLikelihoodResult, ProfileLikelihoodCollection, ProfileCurve, SampledPredictions
 export cmParamSetIndices, fittedParameters
 
 # Exports — CMData accessors

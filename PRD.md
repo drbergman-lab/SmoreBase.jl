@@ -194,15 +194,15 @@
   - Data with no time axis: the result's `times` is `nothing`, and `sampleSMPredictions` evaluates the SM with `t = nothing`, as fitting does
   - `bounds::Union{Nothing, ParameterPrior} = nothing` — profile range; defaults to `SMFitResult` bounds
 - Public dispatch, `method` first (the extension point for future `AbstractUQMethod` subtypes — matches SmoreGSA's `_runSensitivity(method, ...)` convention):
-  - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult; executor=:serial) -> ProfileLikelihoodResults` — no index; profiles **all** cm_param_sets in `problem.data`, row-aligned. This is the default entry point.
+  - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult; executor=:serial) -> Vector{ProfileLikelihoodResult}` — no index; profiles **all** cm_param_sets in `problem.data`, row-aligned. This is the default entry point.
   - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult, cm_param_set_index::Integer) -> ProfileLikelihoodResult` — single cm_param_set, opt-in.
-  - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor=:serial) -> ProfileLikelihoodResults` — explicit subset/order; the no-arg form delegates here with `1:n_cm_param_sets(problem.data)`.
+  - `quantifyUncertainty(method::AbstractUQMethod, problem::SMFitProblem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor=:serial) -> Vector{ProfileLikelihoodResult}` — explicit subset/order; the no-arg form delegates here with `1:n_cm_param_sets(problem.data)`.
   - Each method has one fixed return type (no runtime branching on argument value within a method body). `executor` reuses `_resolveExecutor` from `fitting/parallel.jl` (`:serial`, `:threads`, `:distributed`, or a callable), since profiling many cm_param_sets at once is more expensive than fitting (`n_params × n_points` re-optimizations per cm_param_set).
   - **Breaking change from earlier versions:** the previous single-result-only signature `quantifyUncertainty(problem, fitResult, method; cm_param_set_index=1)` is replaced — argument order changes (`method` first) and the no-index call now returns a `Vector` (of length 1 when `problem.data` has a single cm_param_set) rather than a bare `ProfileLikelihoodResult`.
 - No-`fitResult` overloads — mirror the three signatures above without `fitResult`, fitting internally first:
-  - `quantifyUncertainty(method, problem::SMFitProblem; executor=:serial) -> ProfileLikelihoodResults`
+  - `quantifyUncertainty(method, problem::SMFitProblem; executor=:serial) -> Vector{ProfileLikelihoodResult}`
   - `quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_index::Integer) -> ProfileLikelihoodResult`
-  - `quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor=:serial) -> ProfileLikelihoodResults`
+  - `quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor=:serial) -> Vector{ProfileLikelihoodResult}`
   - Each fits only the requested cm_param_sets (default P0, i.e. prior medians, as `fitSurrogate` does), then profiles them; profiling one set costs one fit. With `executor`, each task fits its set and then profiles it.
   - The fitted values are kept in each `ProfileLikelihoodResult` (`parameters`, `log_likelihood`, `converged`).
 - An index outside `1:n_cm_param_sets(problem.data)` gives an `ArgumentError`.
@@ -231,7 +231,7 @@
   - `times::Union{Nothing,Vector{T}}`
   - `method::ProfileLikelihood` — the settings `quantifyUncertainty` was called with, so a result records what produced it (downstream, SmoreFit's posterior reads both the data-side and the CM-side profile settings from here). It is required, so a result assembled by hand passes its settings too.
 
-- `ProfileLikelihoodResults{T<:Real} <: AbstractVector{ProfileLikelihoodResult{T}}` — several sets, in the requested order; field `results`. Indexing with a vector of positions returns a `ProfileLikelihoodResults`.
+- `const ProfileLikelihoodCollection = AbstractVector{<:ProfileLikelihoodResult}` — an alias to shorten signatures, not a type of its own; several sets come back as a plain `Vector`, in the requested order.
   - `cmParamSetIndices(uq) -> Vector{Int}` and `fittedParameters(uq) -> Matrix` (`[length(uq) × n_sm_params]`), both in the order of `uq`.
 - **Breaking change (v0.6):** `ProfileLikelihoodResult` no longer holds the whole `SMFitResult` (`fit_result`); `.fit_result.prior` → `.prior`, `.fit_result.parameters[i, :]` → `.parameters`.
 
@@ -239,7 +239,7 @@
 - For a well-identified parameter, `ci_lower < fitted_value < ci_upper`.
 - For an unidentifiable parameter (flat likelihood), `ci_lower` and/or `ci_upper` is `nothing`.
 - The MLE value is always a grid point; its profile LL matches `reference_ll` to optimizer tolerance.
-- `quantifyUncertainty(method, problem, fitResult)` (no index) returns a `ProfileLikelihoodResults` with one `ProfileLikelihoodResult` per cm_param_set in `problem.data`, in order; `fittedParameters` of it equals `fitResult.parameters`.
+- `quantifyUncertainty(method, problem, fitResult)` (no index) returns a `Vector` with one `ProfileLikelihoodResult` per cm_param_set in `problem.data`, in order; `fittedParameters` of it equals `fitResult.parameters`.
 - Every returned result has `result.method === method`.
 - `quantifyUncertainty(method, problem, fitResult, i)` equals the `i`-th entry of the all-cm_param_sets call.
 - `quantifyUncertainty(method, problem)` (no `fitResult`) equals `quantifyUncertainty(method, problem, fitSurrogate(problem))`; likewise for the `cm_param_set_index` and `cm_param_set_indices` no-`fitResult` overloads against their `fitResult`-taking counterparts, which fit only the requested sets.

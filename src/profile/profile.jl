@@ -1,7 +1,7 @@
 """
-    quantifyUncertainty(method, problem, fitResult; executor = :serial) -> ProfileLikelihoodResults
+    quantifyUncertainty(method, problem, fitResult; executor = :serial) -> Vector{ProfileLikelihoodResult}
     quantifyUncertainty(method, problem, fitResult, cm_param_set_index::Integer) -> ProfileLikelihoodResult
-    quantifyUncertainty(method, problem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> ProfileLikelihoodResults
+    quantifyUncertainty(method, problem, fitResult, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> Vector{ProfileLikelihoodResult}
 
 Quantify the uncertainty of the fitted surrogate model (SM) parameters, for all CM parameter
 sets, for one, or for a chosen subset. With `method = ProfileLikelihood()` the result holds a
@@ -11,13 +11,13 @@ This is the step after [`fitSurrogate`](@ref). Its results go to
 [`sampleSMPredictions`](@ref), and to SmoreFit.jl and SmoreGSA.jl.
 
 The three forms differ in which CM parameter sets they treat and in what they return:
-- no index — every CM parameter set of `problem.data`. Returns a
-  [`ProfileLikelihoodResults`](@ref) with one [`ProfileLikelihoodResult`](@ref) per CM
-  parameter set, in the order of the data, also when there is only one CM parameter set
+- no index — every CM parameter set of `problem.data`. Returns a `Vector` with one
+  [`ProfileLikelihoodResult`](@ref) per CM parameter set, in the order of the data, also when
+  there is only one CM parameter set (a [`ProfileLikelihoodCollection`](@ref))
 - `cm_param_set_index::Integer` — one CM parameter set. Returns a single
   `ProfileLikelihoodResult`, not a vector
 - `cm_param_set_indices::AbstractVector{<:Integer}` — the listed CM parameter sets, in the
-  listed order. Returns a `ProfileLikelihoodResults`
+  listed order. Returns a `Vector`
 
 Each `ProfileLikelihoodResult` holds the fitted values of its own CM parameter set
 (`parameters`, `log_likelihood`, `converged`) next to its profiles, so it needs nothing else to
@@ -83,8 +83,7 @@ To add a method, define `MyMethod <: AbstractUQMethod` and
 `quantifyUncertainty(::MyMethod, ::SMFitProblem, ::SMFitResult, ...)` methods returning a
 subtype of [`SMUQResult`](@ref). Each existing method has one fixed return type; the no-index
 form calls the vector form with `1:n_cm_param_sets(problem.data)`, which maps the
-single-index form over the indices with the resolved executor and wraps the results in a
-[`ProfileLikelihoodResults`](@ref). The profiling itself is in `_profileCmParamSet`, which takes
+single-index form over the indices with the resolved executor. The profiling itself is in `_profileCmParamSet`, which takes
 the fitted values of one set, whether they came from an `SMFitResult` or from fitting that set
 on the spot.
 """
@@ -96,15 +95,15 @@ end
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem, fitResult::SMFitResult,
                               cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial)
     map_fn = _resolveExecutor(executor)
-    return ProfileLikelihoodResults(Vector{ProfileLikelihoodResult{Float64}}(
+    return Vector{ProfileLikelihoodResult{Float64}}(
         map_fn(i -> quantifyUncertainty(method, problem, fitResult, i), cm_param_set_indices)
-    ))
+    )
 end
 
 """
-    quantifyUncertainty(method, problem::SMFitProblem; executor = :serial) -> ProfileLikelihoodResults
+    quantifyUncertainty(method, problem::SMFitProblem; executor = :serial) -> Vector{ProfileLikelihoodResult}
     quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_index::Integer) -> ProfileLikelihoodResult
-    quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> ProfileLikelihoodResults
+    quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> Vector{ProfileLikelihoodResult}
 
 `fitResult`-free forms: fit each requested CM parameter set first, starting from the prior
 medians as [`fitSurrogate`](@ref) does, then profile around the fitted values. Only the requested
@@ -150,9 +149,9 @@ end
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem,
                               cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial)
     map_fn = _resolveExecutor(executor)
-    return ProfileLikelihoodResults(Vector{ProfileLikelihoodResult{Float64}}(
+    return Vector{ProfileLikelihoodResult{Float64}}(
         map_fn(i -> quantifyUncertainty(method, problem, i), cm_param_set_indices)
-    ))
+    )
 end
 
 function quantifyUncertainty(

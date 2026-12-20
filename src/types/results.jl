@@ -128,7 +128,7 @@ What [`quantifyUncertainty`](@ref) returns for one CM parameter set with the
 one profile and confidence interval (CI) per SM parameter around them.
 
 A result stands alone: it holds the fit of its own CM parameter set, not the fit of the others.
-Several results come back together as a [`ProfileLikelihoodResults`](@ref).
+Several results come back together as a `Vector` (see [`ProfileLikelihoodCollection`](@ref)).
 
 # Fields
 - `cm_param_set_index` — which CM parameter set of the data this result is for
@@ -187,19 +187,20 @@ function Base.show(io::IO, r::ProfileLikelihoodResult)
 end
 
 """
-    ProfileLikelihoodResults{T<:Real} <: AbstractVector{ProfileLikelihoodResult{T}}
+    ProfileLikelihoodCollection
 
-What [`quantifyUncertainty`](@ref) returns for several CM parameter sets with the
-[`ProfileLikelihood`](@ref) method: one [`ProfileLikelihoodResult`](@ref) per CM parameter set,
-in the order the sets were asked for.
+Shorthand for `AbstractVector{<:ProfileLikelihoodResult}`: any vector of
+[`ProfileLikelihoodResult`](@ref)s, such as the `Vector` that [`quantifyUncertainty`](@ref)
+returns for several CM parameter sets. Use it to shorten signatures:
+`f(uq::ProfileLikelihoodCollection)` accepts what `quantifyUncertainty` returns.
 
-It is a vector: index it, loop over it, or broadcast over it as over a
-`Vector{ProfileLikelihoodResult}`. Position `k` is the `k`-th set asked for, which is CM
-parameter set `k` only when every set was profiled; each element's `cm_param_set_index` says
-which set it is, and [`cmParamSetIndices`](@ref) lists them all.
+It is an alias, not a type of its own: a `Vector{ProfileLikelihoodResult{Float64}}` already is
+one. It is written with `<:` because Julia's `Vector{ProfileLikelihoodResult}` would not accept a
+`Vector{ProfileLikelihoodResult{Float64}}`.
 
-# Fields
-- `results` — the `Vector{ProfileLikelihoodResult{T}}`
+Position `k` of such a vector is the `k`-th CM parameter set asked for, which is CM parameter set
+`k` when every set was profiled; each element's `cm_param_set_index` says which set it is, and
+[`cmParamSetIndices`](@ref) lists them all.
 
 # Example
 ```jldoctest
@@ -216,8 +217,8 @@ julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
 
 julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, [2, 1]);
 
-julia> uq isa ProfileLikelihoodResults, length(uq)
-(true, 2)
+julia> uq isa ProfileLikelihoodCollection, uq isa Vector, length(uq)
+(true, true, 2)
 
 julia> cmParamSetIndices(uq)
 2-element Vector{Int64}:
@@ -230,18 +231,10 @@ julia> round.(fittedParameters(uq); digits = 2)   # one row per element, in the 
  0.4  4.0
 ```
 """
-struct ProfileLikelihoodResults{T<:Real} <: AbstractVector{ProfileLikelihoodResult{T}}
-    results::Vector{ProfileLikelihoodResult{T}}
-end
-
-Base.size(r::ProfileLikelihoodResults) = size(r.results)
-Base.IndexStyle(::Type{<:ProfileLikelihoodResults}) = IndexLinear()
-Base.getindex(r::ProfileLikelihoodResults, i::Int) = r.results[i]
-Base.getindex(r::ProfileLikelihoodResults, I::AbstractVector{<:Integer}) =
-    ProfileLikelihoodResults(r.results[I])
+const ProfileLikelihoodCollection = AbstractVector{<:ProfileLikelihoodResult}
 
 """
-    cmParamSetIndices(uq::ProfileLikelihoodResults) -> Vector{Int}
+    cmParamSetIndices(uq::ProfileLikelihoodCollection) -> Vector{Int}
 
 The CM parameter set of each element of `uq`, in the order of `uq`.
 
@@ -263,10 +256,10 @@ julia> cmParamSetIndices(quantifyUncertainty(ProfileLikelihood(n_points = 11), p
  2
 ```
 """
-cmParamSetIndices(uq::ProfileLikelihoodResults) = [r.cm_param_set_index for r in uq]
+cmParamSetIndices(uq::ProfileLikelihoodCollection) = [r.cm_param_set_index for r in uq]
 
 """
-    fittedParameters(uq::ProfileLikelihoodResults) -> Matrix
+    fittedParameters(uq::ProfileLikelihoodCollection) -> Matrix
 
 The fitted SM parameters of each element of `uq`, one row per element in the order of `uq`
 (`[length(uq) × n_sm_params]`). When every CM parameter set was profiled, row `i` is CM
@@ -290,7 +283,7 @@ julia> round.(fittedParameters(quantifyUncertainty(ProfileLikelihood(n_points = 
  0.6  4.0
 ```
 """
-fittedParameters(uq::ProfileLikelihoodResults) =
+fittedParameters(uq::ProfileLikelihoodCollection) =
     permutedims(reduce(hcat, (r.parameters for r in uq)))
 
 """

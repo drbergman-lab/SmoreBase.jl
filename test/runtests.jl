@@ -578,16 +578,16 @@ end
     result = fitSurrogate(prob, [0.5, 5.0])   # vector P0, broadcasts to all 3 cm_param_sets
     method = ProfileLikelihood(n_points = 15, confidence_level = 0.95)
 
-    # No index -> ProfileLikelihoodResults, one per cm_param_set, in order.
+    # No index -> Vector, one per cm_param_set, in order.
     uq_all = quantifyUncertainty(method, prob, result)
-    @test uq_all isa ProfileLikelihoodResults
-    @test uq_all isa AbstractVector{<:ProfileLikelihoodResult}
+    @test uq_all isa Vector{ProfileLikelihoodResult{Float64}}
+    @test uq_all isa ProfileLikelihoodCollection
     @test length(uq_all) == n_ps
     @test all(u -> u.method === method, uq_all)
     @test cmParamSetIndices(uq_all) == 1:n_ps
     @test fittedParameters(uq_all) == result.parameters
-    @test uq_all[2:3] isa ProfileLikelihoodResults
     @test cmParamSetIndices(uq_all[[3, 1]]) == [3, 1]
+    @test cmParamSetIndices(view(uq_all, 2:3)) == [2, 3]   # any AbstractVector of results
 
     # Explicit single index -> bare ProfileLikelihoodResult, matching the corresponding entry above.
     uq_2 = quantifyUncertainty(method, prob, result, 2)
@@ -597,7 +597,7 @@ end
 
     # Explicit subset/order -> Vector, respecting the requested order.
     uq_subset = quantifyUncertainty(method, prob, result, [3, 1])
-    @test uq_subset isa ProfileLikelihoodResults
+    @test uq_subset isa ProfileLikelihoodCollection
     @test length(uq_subset) == 2
     @test cmParamSetIndices(uq_subset) == [3, 1]
     @test uq_subset[1].profiles[1].profile_values == uq_all[3].profiles[1].profile_values
@@ -628,7 +628,7 @@ end
     # No index -> equivalent to fitting internally, then calling the fitResult-taking method.
     uq_all      = quantifyUncertainty(method, prob)
     uq_all_ref  = quantifyUncertainty(method, prob, fitResult)
-    @test uq_all isa ProfileLikelihoodResults
+    @test uq_all isa ProfileLikelihoodCollection
     @test length(uq_all) == n_ps
     for i in 1:n_ps
         @test uq_all[i].profiles[1].profile_values ≈ uq_all_ref[i].profiles[1].profile_values
@@ -644,7 +644,7 @@ end
     @test uq_2.cm_param_set_index == 2
     @test uq_2.parameters ≈ fitResult.parameters[2, :]
 
-    # Explicit subset/order -> ProfileLikelihoodResults, respecting the requested order.
+    # Explicit subset/order -> Vector, respecting the requested order.
     uq_subset = quantifyUncertainty(method, prob, [3, 1])
     @test cmParamSetIndices(uq_subset) == [3, 1]
     @test length(uq_subset) == 2

@@ -75,7 +75,7 @@ ProfileLikelihood
 quantifyUncertainty
 SMUQResult
 ProfileLikelihoodResult
-ProfileLikelihoodResults
+ProfileLikelihoodCollection
 cmParamSetIndices
 fittedParameters
 ProfileCurve

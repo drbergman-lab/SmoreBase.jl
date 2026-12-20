@@ -17,7 +17,7 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `src/types/parameter_prior.jl` | `ParameterPrior`, `_lowerBounds`, `_upperBounds` |
     | `src/types/loss.jl` | `AbstractLoss`, `GaussianNLL`, `CustomLoss`, `_computeLoss` |
     | `src/types/uq_method.jl` | `AbstractUQMethod`, `ProfileLikelihood` (settings only) |
-    | `src/types/results.jl` | `SMUQResult`, `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult`, `ProfileLikelihoodResults`, `SampledPredictions` |
+    | `src/types/results.jl` | `SMUQResult`, `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult`, `ProfileLikelihoodCollection` (alias), `SampledPredictions` |
     | `src/types/fit_problem.jl` | `SMFitProblem`, `_validateLossData` |
     | `src/types/cm_sample.jl` | `AbstractCMSample`, `GridCMSample`, `ScatteredCMSample`, `CMSample`, `_gridIndices`, `reshapeToGrid`, `validateCMPrior`, `_validatePriorVsGrid` |
     | `src/types/ci_interp.jl` | `AbstractCIInterpolator`, `LinearCIInterp`, `RBFCIInterp`, `CIBoundsInterpolant`, `_buildBoundsInterpolant` |
@@ -72,8 +72,8 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
        objective over the others with the same optimizer.
     4. `_computeCI` finds the crossings; the pieces go into a `ProfileCurve`.
     5. Returns a `ProfileLikelihoodResult` with the set index, its fitted values, the prior,
-       the curves, `_times(problem.data)` and the method. The vector and no-index forms wrap
-       these in a `ProfileLikelihoodResults`.
+       the curves, `_times(problem.data)` and the method. The vector and no-index forms return
+       a `Vector` of these.
 
 ## Invariants
 

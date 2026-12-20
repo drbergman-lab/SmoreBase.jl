@@ -20,9 +20,9 @@ nothing # hide
 ## All CM parameter sets, one, or some
 
 !!! tierbrief
-    With no index, every CM parameter set is profiled and a collection of results comes back,
-    one per set. With an integer index, one result comes back. With a vector of indices, a
-    collection comes back. Each result holds the fit of its own set next to its profiles.
+    With no index, every CM parameter set is profiled and a vector of results comes back, one
+    per set. With an integer index, one result comes back. With a vector of indices, a vector
+    comes back. Each result holds the fit of its own set next to its profiles.
 
 !!! tierfull
     Each result is a [`ProfileLikelihoodResult`](@ref) for one CM parameter set. It holds that
@@ -30,10 +30,10 @@ nothing # hide
     `converged`), the `prior`, one [`ProfileCurve`](@ref) per SM parameter in `profiles` (in the
     order of the prior's names), and the settings used in `method`.
 
-    Several results come back as a [`ProfileLikelihoodResults`](@ref), which is a vector of
-    them: index it, loop over it or broadcast over it. The no-index form always returns one,
-    also when the data hold a single CM parameter set; this is the form whose result
-    SmoreFit.jl and SmoreGSA.jl take. Results are in the order of the data, or of the indices
+    Several results come back as a `Vector` of them. In a signature,
+    [`ProfileLikelihoodCollection`](@ref) is shorthand for any vector of results. The no-index
+    form always returns a vector, also when the data hold a single CM parameter set; this is
+    the form whose result SmoreFit.jl and SmoreGSA.jl take. Results are in the order of the data, or of the indices
     you gave, so position `k` is CM parameter set `k` only when every set was profiled.
     [`cmParamSetIndices`](@ref) lists the set of each position, and [`fittedParameters`](@ref)
     stacks the fitted values into a matrix, one row per position.
@@ -55,8 +55,8 @@ length(uq_all), uq_one.cm_param_set_index, cmParamSetIndices(uq_some)
 !!! tierdev
     The work is in the four-argument method with an integer index, in `src/profile/profile.jl`.
     It reads one row of the fit and hands it to `_profileCmParamSet`, which does the profiling.
-    The vector method maps the integer method over the indices with the resolved executor and
-    wraps the results in a `ProfileLikelihoodResults`, and the no-index method calls the vector
+    The vector method maps the integer method over the indices with the resolved executor, and
+    the no-index method calls the vector
     method with `1:n_cm_param_sets(problem.data)`. Each method has one return type.
 
 ### Without fitting first
