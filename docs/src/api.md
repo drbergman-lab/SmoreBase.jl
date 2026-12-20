@@ -39,6 +39,7 @@ GridCMSample(::Vararg{AbstractVector{<:Real}})
 ScatteredCMSample
 CMSample(::AbstractMatrix)
 reshapeToGrid
+validateCMPrior
 ```
 
 ## Surrogate models

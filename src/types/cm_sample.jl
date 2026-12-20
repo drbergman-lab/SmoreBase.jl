@@ -271,3 +271,69 @@ end
 
 reshapeToGrid(s::AbstractCMSample, ::AbstractVector) =
     error("reshapeToGrid is only defined for GridCMSample, got $(typeof(s))")
+
+"""
+    validateCMPrior(cm_sample::AbstractCMSample, cm_prior::ParameterPrior) -> Nothing
+
+Check that a prior on the CM parameters fits a CM sample, and throw an `ArgumentError` naming
+the problem when it does not. Two checks are made:
+
+1. The prior has one distribution per CM parameter, that is per column of the sample's
+   `params`. A custom `AbstractCMSample` without a `params` field skips this check.
+2. For a [`GridCMSample`](@ref), the support of each prior distribution lies within the grid's
+   range for that CM parameter, so every CM parameter value the prior can produce can be
+   interpolated from the grid.
+
+SmoreGSA.jl calls it before a sensitivity analysis over `cm_prior`, and SmoreFit.jl can call it
+wherever it takes a prior on the CM parameters.
+
+# Arguments
+- `cm_sample` — the CM parameter sets the profiles were computed on.
+- `cm_prior` — one distribution per CM parameter.
+
+# Returns
+`nothing` when both checks pass.
+
+# Example
+```jldoctest
+julia> grid = GridCMSample([1.0, 2.0], [0.1, 0.2]; names = ["cm_r", "cm_K"]);
+
+julia> validateCMPrior(grid, ParameterPrior([1.0, 0.1], [2.0, 0.2]))
+
+julia> try
+           validateCMPrior(grid, ParameterPrior([0.5, 0.1], [2.0, 0.2]))   # cm_r below the grid
+       catch err
+           err isa ArgumentError
+       end
+true
+```
+"""
+function validateCMPrior(cm_sample::AbstractCMSample, cm_prior::ParameterPrior)
+    if hasproperty(cm_sample, :params)
+        n_sample = size(cm_sample.params, 2)
+        n_prior  = length(cm_prior.distributions)
+        n_sample == n_prior || throw(ArgumentError(
+            "cm_prior has $n_prior distribution(s) but cm_sample has $n_sample CM parameter(s) " *
+            "(columns of its params); give one prior distribution per CM parameter"
+        ))
+    end
+    _validatePriorVsGrid(cm_sample, cm_prior)
+    return nothing
+end
+
+_validatePriorVsGrid(::AbstractCMSample, ::ParameterPrior) = nothing
+
+function _validatePriorVsGrid(cm_sample::GridCMSample, cm_prior::ParameterPrior)
+    for d in eachindex(cm_sample.axes)
+        dist = cm_prior.distributions[d]
+        lo, hi = minimum(dist), maximum(dist)
+        grid_lo, grid_hi = first(cm_sample.axes[d]), last(cm_sample.axes[d])
+        if lo < grid_lo || hi > grid_hi
+            throw(ArgumentError(
+                "cm_prior dimension $d support [$lo, $hi] extends outside the CM parameter " *
+                "grid [$grid_lo, $grid_hi]; either widen the grid or narrow the prior"
+            ))
+        end
+    end
+    return nothing
+end
