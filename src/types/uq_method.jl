@@ -55,14 +55,16 @@ of the range, there is no crossing on that side: the CI is open there, and `ci_l
 
 # Fields (each is a keyword argument of the constructor)
 - `n_points` — number of profile values per parameter (default 50). At least 3 are needed when
-  the MLE is strictly inside the range, and at least 2 when it lies on an end
+  the MLE is strictly inside the range, and at least 2 when it lies on an end; fewer than 2
+  throws an `ArgumentError`
 - `confidence_level` — confidence level of the CI (default 0.95, which gives the threshold
-  `L* − 1.92`)
+  `L* − 1.92`); must be strictly between 0 and 1
 - `bounds` — the range to profile over, as a [`ParameterPrior`](@ref) (only its range ends are
   used); `nothing` (default) uses the prior range of the problem's `prior`. The `bounds` apply to
   every parameter: the profiled one is swept over its range, and the others are re-optimized
   within theirs. A narrower range than the prior range gives a finer grid for the same
-  `n_points`. Every end must be finite, and the range must contain the fitted values
+  `n_points`. Every end must be finite, and the range must contain the fitted values;
+  `quantifyUncertainty` throws an `ArgumentError` naming any fitted value outside it
 
 # Example
 ```jldoctest
@@ -81,6 +83,17 @@ struct ProfileLikelihood <: AbstractUQMethod
     n_points::Int
     confidence_level::Float64
     bounds::Union{Nothing,ParameterPrior}
+
+    function ProfileLikelihood(n_points::Integer, confidence_level::Real,
+                               bounds::Union{Nothing,ParameterPrior})
+        n_points >= 2 || throw(ArgumentError(
+            "`n_points` must be at least 2 (got $n_points)."
+        ))
+        0 < confidence_level < 1 || throw(ArgumentError(
+            "`confidence_level` must be strictly between 0 and 1 (got $confidence_level)."
+        ))
+        return new(n_points, confidence_level, bounds)
+    end
 end
 
 ProfileLikelihood(;

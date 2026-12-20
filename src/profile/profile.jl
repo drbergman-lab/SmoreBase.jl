@@ -172,17 +172,30 @@ function quantifyUncertainty(
 
     profiles = Vector{ProfileCurve{Float64}}(undef, n_params)
 
+    outside = findall(i -> !(lb[i] <= p_mle[i] <= ub[i]), 1:n_params)
+    if !isempty(outside)
+        details = join(["$(problem.prior.names[i]) = $(p_mle[i]) (range [$(lb[i]), $(ub[i])])"
+                        for i in outside], ", ")
+        throw(ArgumentError(
+            "The profile range must contain the fitted values, but for CM parameter set " *
+            "$cm_param_set_index these lie outside it: $details. Widen `bounds` in " *
+            "`ProfileLikelihood`, or leave it as `nothing` to use the prior range."
+        ))
+    end
+
     for i in 1:n_params
         mle_val = p_mle[i]
 
         grid, center_idx = if mle_val == lb[i]
-            @assert method.n_points > 1 "Profile grid must have at least 2 points to scan away from MLE. Only $(method.n_points) requested."
             collect(range(mle_val, ub[i]; length = method.n_points)), 1
         elseif mle_val == ub[i]
-            @assert method.n_points > 1 "Profile grid must have at least 2 points to scan away from MLE. Only $(method.n_points) requested."
             collect(range(lb[i], mle_val; length=method.n_points)), method.n_points
         else
-            @assert method.n_points > 2 "Profile grid must have at least 3 points to scan away from MLE in two directions. Only $(method.n_points) requested."
+            method.n_points > 2 || throw(ArgumentError(
+                "`n_points` must be at least 3 when the fitted value of " *
+                "$(problem.prior.names[i]) lies inside its range, so the profile can go " *
+                "both ways from it (got $(method.n_points))."
+            ))
             # Proportional split: allocate grid points in proportion to distance from MLE to each boundary
             frac_left = (mle_val - lb[i]) / (ub[i] - lb[i])
             n_left = min(method.n_points - 2, # leave at least 2 points for the right side (including MLE)
