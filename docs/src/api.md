@@ -39,6 +39,7 @@ GridCMSample(::Vararg{AbstractVector{<:Real}})
 ScatteredCMSample
 CMSample(::AbstractMatrix)
 reshapeToGrid
+validateCMPrior
 ```
 
 ## Surrogate models
@@ -75,6 +76,7 @@ quantifyUncertainty
 SMUQResult
 ProfileLikelihoodResult
 ProfileCurve
+ciBox
 setDegenerateCIWarnings
 ```
 

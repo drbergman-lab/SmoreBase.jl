@@ -19,12 +19,12 @@ Where each part of SmoreBase.jl lives, how one call flows through it, and where 
     | `src/types/uq_method.jl` | `AbstractUQMethod`, `ProfileLikelihood` (settings only) |
     | `src/types/results.jl` | `SMUQResult`, `SMFitResult`, `ProfileCurve`, `ProfileLikelihoodResult`, `SampledPredictions` |
     | `src/types/fit_problem.jl` | `SMFitProblem`, `_validateLossData` |
-    | `src/types/cm_sample.jl` | `AbstractCMSample`, `GridCMSample`, `ScatteredCMSample`, `CMSample`, `_gridIndices`, `reshapeToGrid` |
+    | `src/types/cm_sample.jl` | `AbstractCMSample`, `GridCMSample`, `ScatteredCMSample`, `CMSample`, `_gridIndices`, `reshapeToGrid`, `validateCMPrior`, `_validatePriorVsGrid` |
     | `src/types/ci_interp.jl` | `AbstractCIInterpolator`, `LinearCIInterp`, `RBFCIInterp`, `CIBoundsInterpolant`, `_buildBoundsInterpolant` |
     | `src/fitting/objective.jl` | `_buildObjective`: the objective for one CM parameter set |
     | `src/fitting/parallel.jl` | `_fitOneCmParamSet`, `_fitAllCmParamSets`, `_resolveExecutor` and the thread and process executors |
     | `src/fitting/fitting.jl` | `fitSurrogate` (three methods) |
-    | `src/profile/ci.jl` | `setDegenerateCIWarnings`, `_computeCI`, `_findCrossing`, `_warnDegenerateCI` |
+    | `src/profile/ci.jl` | `setDegenerateCIWarnings`, `ciBox`, `_computeCI`, `_findCrossing`, `_warnDegenerateCI` |
     | `src/profile/profile.jl` | `quantifyUncertainty` (six methods), `_profileLL` |
     | `src/sampling.jl` | `sampleSMParameters`, `sampleSMParametersInBounds`, `sampleSMPredictions`, `_sobolUnit`, `_sampleFromProfiles`, `_applyProfileInverseCDF`, `_predictionTimes` |
     | `src/plots/fit_recipe.jl` | the `SMFitPlot` struct (the recipe itself is in the extension) |

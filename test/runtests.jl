@@ -700,6 +700,24 @@ end
     end
 end
 
+@testset "ciBox" begin
+    t      = collect(0.0:5.0:50.0)
+    data   = CMData(μ = vec(_logistic(t, [0.6, 4.0], nothing)), σ = fill(0.05, length(t)), times = t)
+    prior  = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"])
+    prob   = SMFitProblem(CustomSurrogateModel(fn = _logistic), data, prior)
+    uq     = quantifyUncertainty(ProfileLikelihood(n_points = 20), prob, fitSurrogate(prob, [0.5 5.0]), 1)
+
+    lower, upper = ciBox(uq)
+    @test lower isa Vector{Float64} && upper isa Vector{Float64}
+    @test length(lower) == length(upper) == 2
+    for (i, pc) in enumerate(uq.profiles)
+        # A bounded side is the CI end; an open side is the end of the profiled range.
+        @test lower[i] == something(pc.ci_lower, first(pc.profile_values))
+        @test upper[i] == something(pc.ci_upper, last(pc.profile_values))
+        @test first(pc.profile_values) <= lower[i] <= upper[i] <= last(pc.profile_values)
+    end
+end
+
 # ── UQ extension seam ────────────────────────────────────────────────────────────
 # A custom UQ result type only needs a `sampleSMParameters` method (and a `times`
 # field, or a `_predictionTimes` override) to flow through `sampleSMPredictions`.
@@ -984,6 +1002,21 @@ end
 end
 
 # ── CM parameter sample layout ─────────────────────────────────────────────────
+
+@testset "validateCMPrior" begin
+    grid = GridCMSample([1.0, 2.0], [0.1, 0.2])
+    @test validateCMPrior(grid, ParameterPrior([1.0, 0.1], [2.0, 0.2])) === nothing
+    # One distribution per CM parameter
+    @test_throws ArgumentError validateCMPrior(grid, ParameterPrior([1.0], [2.0]))
+    # The prior's support must lie within the grid, on either side
+    @test_throws ArgumentError validateCMPrior(grid, ParameterPrior([0.5, 0.1], [2.0, 0.2]))
+    @test_throws ArgumentError validateCMPrior(grid, ParameterPrior([1.0, 0.1], [2.0, 0.3]))
+    @test_throws ArgumentError validateCMPrior(grid, ParameterPrior([Normal(1.5, 0.1), Uniform(0.1, 0.2)], ["a", "b"]))
+    # A scattered sample has no grid range to check, only the count
+    scattered = ScatteredCMSample([1.0 0.1; 3.0 0.4; 2.0 0.2])
+    @test validateCMPrior(scattered, ParameterPrior([0.0, 0.0], [9.0, 9.0])) === nothing
+    @test_throws ArgumentError validateCMPrior(scattered, ParameterPrior([0.0], [9.0]))
+end
 
 @testset "CMSample" begin
     # GridCMSample: valid 2×2 Cartesian product

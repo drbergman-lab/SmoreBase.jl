@@ -103,11 +103,12 @@ Entry points, all in the single module `SmoreBase` (`src/SmoreBase.jl` holds the
 |---|---|
 | `CMData(; mean, sd or cov, times, …)` | `src/types/cm_data.jl` |
 | `ConditionSpec` | `src/types/conditions.jl` |
-| `GridCMSample`, `ScatteredCMSample`, `CMSample` | `src/types/cm_sample.jl` |
+| `GridCMSample`, `ScatteredCMSample`, `CMSample`, `validateCMPrior` | `src/types/cm_sample.jl` |
 | `ODESurrogateModel`, `CustomSurrogateModel` | `src/types/surrogate_model.jl` (ODE solve in `ext/SmoreBaseOrdinaryDiffEqExt.jl`) |
 | `ParameterPrior`, `GaussianNLL`, `CustomLoss`, `SMFitProblem` | `src/types/parameter_prior.jl`, `src/types/loss.jl`, `src/types/fit_problem.jl` |
 | `fitSurrogate(problem[, P0]; executor, optimOptions)` | `src/fitting/fitting.jl`, `src/fitting/parallel.jl`, `src/fitting/objective.jl` |
 | `quantifyUncertainty(ProfileLikelihood(), problem[, fit][, index])` | `src/profile/profile.jl`, `src/profile/ci.jl` |
+| `ciBox(result)` (CI box with open sides filled; shared with SmoreFit.jl and SmoreGSA.jl) | `src/profile/ci.jl` |
 | `AbstractUQMethod`, `ProfileLikelihood(; n_points, confidence_level, bounds)` (settings) | `src/types/uq_method.jl` |
 | `SMFitResult`, `ProfileLikelihoodResult`, `ProfileCurve`, `SampledPredictions` | `src/types/results.jl` |
 | `sampleSMParameters`, `sampleSMParametersInBounds`, `sampleSMPredictions` | `src/sampling.jl` |

@@ -59,13 +59,13 @@ export SMFitProblem, SMFitResult, SMUQResult, ProfileLikelihoodResult, ProfileCu
 export n_times, n_variables, n_conditions, n_cm_param_sets
 
 # Exports — CM parameter sample layout (shared with SmoreGSA, SmoreFit)
-export AbstractCMSample, GridCMSample, ScatteredCMSample, CMSample, reshapeToGrid
+export AbstractCMSample, GridCMSample, ScatteredCMSample, CMSample, reshapeToGrid, validateCMPrior
 
 # Exports — CI bound interpolation across CM parameter space (shared with SmoreGSA, SmoreFit)
 export AbstractCIInterpolator, LinearCIInterp, RBFCIInterp
 
 # Exports — public API
-export fitSurrogate, quantifyUncertainty, setDegenerateCIWarnings, sampleSMParameters, sampleSMParametersInBounds, sampleSMPredictions
+export fitSurrogate, quantifyUncertainty, setDegenerateCIWarnings, ciBox, sampleSMParameters, sampleSMParametersInBounds, sampleSMPredictions
 
 # Exports — plot wrappers
 export SMFitPlot
