@@ -76,6 +76,7 @@ quantifyUncertainty
 SMUQResult
 ProfileLikelihoodResult
 ProfileCurve
+ciBox
 setDegenerateCIWarnings
 ```
 
