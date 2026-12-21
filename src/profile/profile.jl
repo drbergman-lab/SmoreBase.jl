@@ -20,7 +20,7 @@ The three forms differ in which CM parameter sets they treat and in what they re
   listed order. Returns a `Vector`
 
 Each `ProfileLikelihoodResult` holds the fitted values of its own CM parameter set
-(`parameters`, `log_likelihood`, `converged`) next to its profiles, so it needs nothing else to
+(`parameters`, `initial_parameters`, `log_likelihood`, `converged`) next to its profiles, so it needs nothing else to
 be read.
 
 How the profile values are laid out, how a CI end is found, what an open CI side is, and the
@@ -143,7 +143,7 @@ function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem,
     _checkCmParamSetIndex(problem, cm_param_set_index)
     p0 = median.(problem.prior.distributions)
     p_fit, objective, converged, _ = _fitOneCmParamSet(problem, p0, (;), Int(cm_param_set_index))
-    return _profileCmParamSet(method, problem, Int(cm_param_set_index), p_fit, -objective, converged)
+    return _profileCmParamSet(method, problem, Int(cm_param_set_index), p_fit, p0, -objective, converged)
 end
 
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem,
@@ -163,7 +163,8 @@ function quantifyUncertainty(
     _checkCmParamSetIndex(problem, cm_param_set_index)
     i = Int(cm_param_set_index)
     # errors store the objective (= -LL)
-    return _profileCmParamSet(method, problem, i, fitResult.parameters[i, :], -fitResult.errors[i],
+    return _profileCmParamSet(method, problem, i, fitResult.parameters[i, :],
+                              fitResult.initial_parameters[i, :], -fitResult.errors[i],
                               fitResult.converged[i])
 end
 
@@ -182,6 +183,7 @@ function _profileCmParamSet(
     problem::SMFitProblem,
     cm_param_set_index::Int,
     p_mle::AbstractVector,
+    p_init::AbstractVector,
     L_star::Real,
     converged::Bool,
 )
@@ -285,7 +287,7 @@ function _profileCmParamSet(
     end
 
     return ProfileLikelihoodResult{Float64}(
-        cm_param_set_index, p_mle, L_star, converged, problem.prior,
+        cm_param_set_index, p_mle, collect(Float64, p_init), L_star, converged, problem.prior,
         profiles, _times(problem.data), method,
     )
 end

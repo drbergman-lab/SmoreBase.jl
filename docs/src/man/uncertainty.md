@@ -27,8 +27,9 @@ nothing # hide
 !!! tierfull
     Each result is a [`ProfileLikelihoodResult`](@ref) for one CM parameter set. It holds that
     set's index (`cm_param_set_index`), its fitted values (`parameters`, `log_likelihood`,
-    `converged`), the `prior`, one [`ProfileCurve`](@ref) per SM parameter in `profiles` (in the
-    order of the prior's names), and the settings used in `method`.
+    `converged`), the fit's starting values (`initial_parameters`), the `prior`, one
+    [`ProfileCurve`](@ref) per SM parameter in `profiles` (in the order of the prior's names),
+    and the settings used in `method`.
 
     Several results come back as a `Vector` of them. The no-index form always returns a
     vector, also when the data hold a single CM parameter set; this is the form whose result

@@ -224,6 +224,7 @@
 - `ProfileLikelihoodResult{T<:Real} <: SMUQResult` — one cm_param_set, self-contained:
   - `cm_param_set_index::Int`
   - `parameters::Vector{T}` — the fitted SM parameters of this set
+  - `initial_parameters::Vector{T}` — the starting values of this set's fit
   - `log_likelihood::T` — `L*` for this set
   - `converged::Bool`
   - `prior::ParameterPrior`

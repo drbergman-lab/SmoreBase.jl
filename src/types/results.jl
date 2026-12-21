@@ -134,6 +134,7 @@ Several results come back together as a `Vector`.
 - `cm_param_set_index` — which CM parameter set of the data this result is for
 - `parameters` — the fitted SM parameters of that set, in the order of the prior's names. Every
   profile is built around them
+- `initial_parameters` — the starting values of that set's fit
 - `log_likelihood` — the log-likelihood at `parameters`; the CI threshold is measured from it
 - `converged` — whether the fit of this set ended at a finite objective
 - `prior` — the [`ParameterPrior`](@ref) of the fit
@@ -173,6 +174,7 @@ julia> result.cm_param_set_index, round.(result.parameters; digits = 2), result.
 struct ProfileLikelihoodResult{T<:Real} <: SMUQResult
     cm_param_set_index::Int
     parameters::Vector{T}
+    initial_parameters::Vector{T}
     log_likelihood::T
     converged::Bool
     prior::ParameterPrior

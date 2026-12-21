@@ -492,6 +492,7 @@ end
     # The result carries the fit of its own CM parameter set
     @test uq.cm_param_set_index == 1
     @test uq.parameters == result.parameters[1, :]
+    @test uq.initial_parameters == result.initial_parameters[1, :]
     @test uq.log_likelihood == -result.errors[1]
     @test uq.converged == result.converged[1]
     @test uq.prior === prior
@@ -643,6 +644,7 @@ end
     @test uq_2.profiles[1].profile_values ≈ uq_all[2].profiles[1].profile_values
     @test uq_2.cm_param_set_index == 2
     @test uq_2.parameters ≈ fitResult.parameters[2, :]
+    @test uq_2.initial_parameters == fitResult.initial_parameters[2, :]
 
     # Explicit subset/order -> Vector, respecting the requested order.
     uq_subset = quantifyUncertainty(method, prob, [3, 1])
@@ -892,7 +894,7 @@ end
         ProfileCurve(i, name, pv, -(pv .- 0.6) .^ 2, zeros(9, 2), lo, hi, -0.02, 0.0)
     pc_both  = curve(1, "r", 0.45, 0.75)       # 5 series
     pc_upper = curve(2, "K", nothing, 0.75)    # 4 series: the lower CI side is open
-    uq       = ProfileLikelihoodResult(1, [0.6, 4.0], 0.0, true, prior, [pc_both, pc_upper], t, ProfileLikelihood())
+    uq       = ProfileLikelihoodResult(1, [0.6, 4.0], [0.5, 5.0], 0.0, true, prior, [pc_both, pc_upper], t, ProfileLikelihood())
     samples  = SampledPredictions(rand(MersenneTwister(2), 2, 20),
                                   rand(MersenneTwister(1), length(t), 2, 20), t)
 
