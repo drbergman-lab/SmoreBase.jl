@@ -19,6 +19,10 @@ The three forms differ in which CM parameter sets they treat and in what they re
 - `cm_param_set_indices::AbstractVector{<:Integer}` — the listed CM parameter sets, in the
   listed order. Returns a `Vector`
 
+Each `ProfileLikelihoodResult` holds the fitted values of its own CM parameter set
+(`parameters`, `initial_parameters`, `log_likelihood`, `converged`) next to its profiles, so it needs nothing else to
+be read.
+
 How the profile values are laid out, how a CI end is found, what an open CI side is, and the
 `bounds` option are described under [`ProfileLikelihood`](@ref).
 
@@ -26,9 +30,9 @@ How the profile values are laid out, how a CI end is found, what an open CI side
 - `method` — the method and its settings, an [`AbstractUQMethod`](@ref) such as
   `ProfileLikelihood()`
 - `problem` — the [`SMFitProblem`](@ref) (SM, CM data, prior, loss)
-- `fitResult` — the [`SMFitResult`](@ref) from `fitSurrogate`. It may be left out (see the
-  `fitResult`-free forms): the fit is then run first, from the prior medians, and stored in the
-  `fit_result` field of each result
+- `fitResult` — the [`SMFitResult`](@ref) from `fitSurrogate`. Only the rows of the profiled CM
+  parameter sets are read. It may be left out (see the `fitResult`-free forms): each profiled
+  set is then fitted first, from the prior medians
 
 # Keyword arguments
 - `executor` — how the CM parameter sets are profiled: `:serial` (default), `:threads`,
@@ -79,7 +83,9 @@ To add a method, define `MyMethod <: AbstractUQMethod` and
 `quantifyUncertainty(::MyMethod, ::SMFitProblem, ::SMFitResult, ...)` methods returning a
 subtype of [`SMUQResult`](@ref). Each existing method has one fixed return type; the no-index
 form calls the vector form with `1:n_cm_param_sets(problem.data)`, which maps the
-single-index form over the indices with the resolved executor.
+single-index form over the indices with the resolved executor. The profiling itself is in `_profileCmParamSet`, which takes
+the fitted values of one set, whether they came from an `SMFitResult` or from fitting that set
+on the spot.
 """
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem, fitResult::SMFitResult;
                               executor = :serial)
@@ -99,13 +105,14 @@ end
     quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_index::Integer) -> ProfileLikelihoodResult
     quantifyUncertainty(method, problem::SMFitProblem, cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial) -> Vector{ProfileLikelihoodResult}
 
-`fitResult`-free forms: fit `problem` first with [`fitSurrogate`](@ref), starting from the prior
-medians, then profile around the fitted values. The fit is kept: it is the `fit_result` field of
-each returned [`ProfileLikelihoodResult`](@ref).
+`fitResult`-free forms: fit each requested CM parameter set first, starting from the prior
+medians as [`fitSurrogate`](@ref) does, then profile around the fitted values. Only the requested
+sets are fitted, so profiling one set costs one fit, not one per set of the data. Each result
+holds the fitted values of its set (`parameters`, `log_likelihood`, `converged`).
 
-The `executor` keyword applies to the fit as well as to the profiling. The single-index form
-takes no `executor` and fits serially. In every form the fit covers all CM parameter sets of the
-data, whichever of them are then profiled.
+The `executor` keyword spreads the CM parameter sets over threads or processes; each task fits
+its set and then profiles it. The single-index form takes no `executor`. To control the starting
+values or the optimizer, call `fitSurrogate` yourself and pass its result.
 
 # Example
 ```jldoctest
@@ -119,28 +126,32 @@ julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
 
 julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
 
-julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);  # fits, then profiles
+julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, 1);  # fits set 1, then profiles it
 
-julia> round.(uq.fit_result.parameters; digits = 2)
-1×2 Matrix{Float64}:
- 0.6  4.0
+julia> round.(uq.parameters; digits = 2)
+2-element Vector{Float64}:
+ 0.6
+ 4.0
 ```
 """
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem; executor = :serial)
-    fitResult = fitSurrogate(problem; executor)
-    return quantifyUncertainty(method, problem, fitResult; executor)
+    return quantifyUncertainty(method, problem, 1:n_cm_param_sets(problem.data); executor)
 end
 
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem,
                               cm_param_set_index::Integer)
-    fitResult = fitSurrogate(problem)
-    return quantifyUncertainty(method, problem, fitResult, cm_param_set_index)
+    _checkCmParamSetIndex(problem, cm_param_set_index)
+    p0 = median.(problem.prior.distributions)
+    p_fit, objective, converged, _ = _fitOneCmParamSet(problem, p0, (;), Int(cm_param_set_index))
+    return _profileCmParamSet(method, problem, Int(cm_param_set_index), p_fit, p0, -objective, converged)
 end
 
 function quantifyUncertainty(method::ProfileLikelihood, problem::SMFitProblem,
                               cm_param_set_indices::AbstractVector{<:Integer}; executor = :serial)
-    fitResult = fitSurrogate(problem; executor)
-    return quantifyUncertainty(method, problem, fitResult, cm_param_set_indices; executor)
+    map_fn = _resolveExecutor(executor)
+    return Vector{ProfileLikelihoodResult{Float64}}(
+        map_fn(i -> quantifyUncertainty(method, problem, i), cm_param_set_indices)
+    )
 end
 
 function quantifyUncertainty(
@@ -148,6 +159,33 @@ function quantifyUncertainty(
     problem::SMFitProblem,
     fitResult::SMFitResult,
     cm_param_set_index::Integer,
+)
+    _checkCmParamSetIndex(problem, cm_param_set_index)
+    i = Int(cm_param_set_index)
+    # errors store the objective (= -LL)
+    return _profileCmParamSet(method, problem, i, fitResult.parameters[i, :],
+                              fitResult.initial_parameters[i, :], -fitResult.errors[i],
+                              fitResult.converged[i])
+end
+
+function _checkCmParamSetIndex(problem::SMFitProblem, i::Integer)
+    n = n_cm_param_sets(problem.data)
+    1 <= i <= n || throw(ArgumentError(
+        "CM parameter set index $i is out of range: the data hold $n CM parameter set(s)."
+    ))
+    return nothing
+end
+
+# Profile every SM parameter of one CM parameter set around its fitted values `p_mle`, whose
+# log-likelihood is `L_star`.
+function _profileCmParamSet(
+    method::ProfileLikelihood,
+    problem::SMFitProblem,
+    cm_param_set_index::Int,
+    p_mle::AbstractVector,
+    p_init::AbstractVector,
+    L_star::Real,
+    converged::Bool,
 )
     n_params = length(problem.prior)
     lb = !isnothing(method.bounds) ? _lowerBounds(method.bounds) : _lowerBounds(problem.prior)
@@ -164,8 +202,8 @@ function quantifyUncertainty(
         ))
     end
 
-    p_mle      = fitResult.parameters[cm_param_set_index, :]
-    L_star     = -fitResult.errors[cm_param_set_index]     # errors store the objective (= -LL)
+    p_mle      = collect(Float64, p_mle)
+    L_star     = Float64(L_star)
     threshold  = L_star - 0.5 * quantile(Chisq(1), method.confidence_level)
     data_slice = _sliceCmParamSet(problem.data, cm_param_set_index)
     conditions = _conditions(problem.data)
@@ -248,7 +286,10 @@ function quantifyUncertainty(
         )
     end
 
-    return ProfileLikelihoodResult{Float64}(profiles, fitResult, _times(problem.data), method)
+    return ProfileLikelihoodResult{Float64}(
+        cm_param_set_index, p_mle, collect(Float64, p_init), L_star, converged, problem.prior,
+        profiles, _times(problem.data), method,
+    )
 end
 
 # Compute the profile log-likelihood at a fixed value `v` for parameter `fixed_idx`.

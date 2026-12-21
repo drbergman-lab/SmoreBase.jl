@@ -20,17 +20,23 @@ nothing # hide
 ## All CM parameter sets, one, or some
 
 !!! tierbrief
-    With no index, every CM parameter set is profiled and a vector of results comes back. With
-    an integer index, one result comes back. With a vector of indices, a vector comes back.
+    With no index, every CM parameter set is profiled and a vector of results comes back, one
+    per set. With an integer index, one result comes back. With a vector of indices, a vector
+    comes back. Each result holds the fit of its own set next to its profiles.
 
 !!! tierfull
-    Each result is a [`ProfileLikelihoodResult`](@ref) for one CM parameter set. Its `profiles`
-    field holds one [`ProfileCurve`](@ref) per SM parameter, in the order of the prior's names;
-    `fit_result` is the fit the profiles were built around, and `method` the settings used.
+    Each result is a [`ProfileLikelihoodResult`](@ref) for one CM parameter set. It holds that
+    set's index (`cm_param_set_index`), its fitted values (`parameters`, `log_likelihood`,
+    `converged`), the fit's starting values (`initial_parameters`), the `prior`, one
+    [`ProfileCurve`](@ref) per SM parameter in `profiles` (in the order of the prior's names),
+    and the settings used in `method`.
 
-    The no-index form always returns a vector, also when the data hold a single CM parameter
-    set; this is the form whose result SmoreFit.jl and SmoreGSA.jl take. Results are in the
-    order of the data, or of the indices you gave.
+    Several results come back as a `Vector` of them. The no-index form always returns a
+    vector, also when the data hold a single CM parameter set; this is the form whose result
+    SmoreFit.jl and SmoreGSA.jl take. Results are in the order of the data, or of the indices
+    you gave, so position `k` is CM parameter set `k` only when every set was profiled.
+    [`cmParamSetIndices`](@ref) lists the set of each position, and [`fittedParameters`](@ref)
+    stacks the fitted values into a matrix, one row per position.
 
     Profiling is the expensive step: for each CM parameter set it runs `n_points` optimizations
     per SM parameter. The `executor` keyword spreads the CM parameter sets over threads or
@@ -39,33 +45,35 @@ nothing # hide
 ```@example uq
 method = ProfileLikelihood(n_points = 21)
 
-uq_all  = quantifyUncertainty(method, problem, fit)            # Vector, one per CM parameter set
+uq_all  = quantifyUncertainty(method, problem, fit)            # one result per CM parameter set
 uq_one  = quantifyUncertainty(method, problem, fit, 2)         # one result
-uq_some = quantifyUncertainty(method, problem, fit, [3, 1])    # Vector, in this order
+uq_some = quantifyUncertainty(method, problem, fit, [3, 1])    # sets 3 and 1, in this order
 
-length(uq_all), typeof(uq_one) <: ProfileLikelihoodResult, length(uq_some)
+length(uq_all), uq_one.cm_param_set_index, cmParamSetIndices(uq_some)
 ```
 
 !!! tierdev
     The work is in the four-argument method with an integer index, in `src/profile/profile.jl`.
-    The vector method maps it over the indices with the resolved executor, and the no-index
-    method calls the vector method with `1:n_cm_param_sets(problem.data)`. Each method has one
-    return type.
+    It reads one row of the fit and hands it to `_profileCmParamSet`, which does the profiling.
+    The vector method maps the integer method over the indices with the resolved executor, and
+    the no-index method calls the vector
+    method with `1:n_cm_param_sets(problem.data)`. Each method has one return type.
 
 ### Without fitting first
 
 !!! tierbrief
-    Leave out the fit result and `quantifyUncertainty` fits first, from the default starting
-    values. The fit is stored in each result's `fit_result`.
+    Leave out the fit result and `quantifyUncertainty` fits each requested CM parameter set
+    first, from the default starting values. The fitted values are in each result.
 
 !!! tierfull
-    This is a shortcut for the case where the default starting values work. The fit always
-    covers every CM parameter set of the data, even when one index is requested. To control
-    the starting values or the optimizer, call [`fitSurrogate`](@ref) yourself.
+    This is a shortcut for the case where the default starting values work. Only the requested
+    sets are fitted: profiling one set costs one fit. With `executor`, each task fits its set
+    and then profiles it. To control the starting values or the optimizer, call
+    [`fitSurrogate`](@ref) yourself.
 
 ```@example uq
 uq_direct = quantifyUncertainty(method, problem, 2)
-uq_direct.fit_result.parameters
+uq_direct.parameters
 ```
 
 ## How the profile values are laid out

@@ -124,13 +124,21 @@ end
     ProfileLikelihoodResult{T<:Real} <: SMUQResult
 
 What [`quantifyUncertainty`](@ref) returns for one CM parameter set with the
-[`ProfileLikelihood`](@ref) method: one profile and confidence interval (CI) per surrogate model
-(SM) parameter.
+[`ProfileLikelihood`](@ref) method: the fitted surrogate model (SM) parameters of that set, and
+one profile and confidence interval (CI) per SM parameter around them.
+
+A result stands alone: it holds the fit of its own CM parameter set, not the fit of the others.
+Several results come back together as a `Vector`.
 
 # Fields
+- `cm_param_set_index` — which CM parameter set of the data this result is for
+- `parameters` — the fitted SM parameters of that set, in the order of the prior's names. Every
+  profile is built around them
+- `initial_parameters` — the starting values of that set's fit
+- `log_likelihood` — the log-likelihood at `parameters`; the CI threshold is measured from it
+- `converged` — whether the fit of this set ended at a finite objective
+- `prior` — the [`ParameterPrior`](@ref) of the fit
 - `profiles` — one [`ProfileCurve`](@ref) per SM parameter, in the order of the prior's names
-- `fit_result` — the [`SMFitResult`](@ref) whose fitted values the profiles are built around. It
-  is the whole fit, with all CM parameter sets, not only the row that was profiled
 - `times` — the data's time grid (used by [`sampleSMPredictions`](@ref)); `nothing` when the
   data has no time axis
 - `method` — the `ProfileLikelihood` settings that produced these profiles (`n_points`,
@@ -159,16 +167,106 @@ julia> [curve.parameter_name for curve in result.profiles]
  "r"
  "K"
 
-julia> result.method.n_points, result.times == t, size(result.fit_result.parameters)
-(21, true, (1, 2))
+julia> result.cm_param_set_index, round.(result.parameters; digits = 2), result.method.n_points
+(1, [0.6, 4.0], 21)
 ```
 """
 struct ProfileLikelihoodResult{T<:Real} <: SMUQResult
+    cm_param_set_index::Int
+    parameters::Vector{T}
+    initial_parameters::Vector{T}
+    log_likelihood::T
+    converged::Bool
+    prior::ParameterPrior
     profiles::Vector{ProfileCurve{T}}
-    fit_result::SMFitResult{T}
     times::Union{Nothing,Vector{T}}
     method::ProfileLikelihood
 end
+
+function Base.show(io::IO, r::ProfileLikelihoodResult)
+    print(io, "ProfileLikelihoodResult(CM parameter set ", r.cm_param_set_index, ", ",
+          length(r.profiles), " profiles)")
+end
+
+# `<:` because `Vector{ProfileLikelihoodResult}` would not accept a
+# `Vector{ProfileLikelihoodResult{Float64}}`, which is what quantifyUncertainty returns.
+"""
+    ProfileLikelihoodCollection
+
+Shorthand for `AbstractVector{<:ProfileLikelihoodResult}`, to shorten signatures:
+`f(uq::ProfileLikelihoodCollection)` accepts what [`quantifyUncertainty`](@ref) returns for
+several CM parameter sets.
+
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data,
+                              ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]));
+
+julia> quantifyUncertainty(ProfileLikelihood(n_points = 11), problem) isa ProfileLikelihoodCollection
+true
+```
+"""
+const ProfileLikelihoodCollection = AbstractVector{<:ProfileLikelihoodResult}
+
+"""
+    cmParamSetIndices(uq::ProfileLikelihoodCollection) -> Vector{Int}
+
+The CM parameter set of each element of `uq`, in the order of `uq`. Position `k` is CM
+parameter set `k` only when every set was profiled.
+
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = hcat(logistic(t, [0.4, 4.0], "c1"), logistic(t, [0.6, 4.0], "c1")),
+                     sd = fill(0.05, length(t), 2), times = t, cm_param_sets = 2);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data,
+                              ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]));
+
+julia> cmParamSetIndices(quantifyUncertainty(ProfileLikelihood(n_points = 11), problem))
+2-element Vector{Int64}:
+ 1
+ 2
+```
+"""
+cmParamSetIndices(uq::ProfileLikelihoodCollection) = [r.cm_param_set_index for r in uq]
+
+"""
+    fittedParameters(uq::ProfileLikelihoodCollection) -> Matrix
+
+The fitted SM parameters of each element of `uq`, one row per element in the order of `uq`
+(`[length(uq) × n_sm_params]`). When every CM parameter set was profiled, row `i` is CM
+parameter set `i`, the layout of `SMFitResult.parameters`.
+
+# Example
+```jldoctest
+julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* exp.(-p[1] .* t)), :, 1);
+
+julia> t = collect(0.0:5.0:50.0);
+
+julia> data = CMData(mean = hcat(logistic(t, [0.4, 4.0], "c1"), logistic(t, [0.6, 4.0], "c1")),
+                     sd = fill(0.05, length(t), 2), times = t, cm_param_sets = 2);
+
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data,
+                              ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]));
+
+julia> round.(fittedParameters(quantifyUncertainty(ProfileLikelihood(n_points = 11), problem)); digits = 2)
+2×2 Matrix{Float64}:
+ 0.4  4.0
+ 0.6  4.0
+```
+"""
+fittedParameters(uq::ProfileLikelihoodCollection) =
+    permutedims(reduce(hcat, (r.parameters for r in uq)))
 
 """
     SampledPredictions{T<:Real}

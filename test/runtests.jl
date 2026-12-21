@@ -489,6 +489,17 @@ end
     @test length(uq.profiles) == 2
     # The settings that produced the profiles are recorded
     @test uq.method === method
+    # The result carries the fit of its own CM parameter set
+    @test uq.cm_param_set_index == 1
+    @test uq.parameters == result.parameters[1, :]
+    @test uq.initial_parameters == result.initial_parameters[1, :]
+    @test uq.log_likelihood == -result.errors[1]
+    @test uq.converged == result.converged[1]
+    @test uq.prior === prior
+    @test all(pc -> pc.reference_ll == uq.log_likelihood, uq.profiles)
+    @test_throws ArgumentError quantifyUncertainty(method, prob, result, 2)
+    @test_throws ArgumentError quantifyUncertainty(method, prob, 0)
+    @test occursin("CM parameter set 1", sprint(show, uq))
 
     for pc in uq.profiles
         # MLE value is always a grid point; its profile LL should match reference_ll to optimizer tolerance
@@ -570,9 +581,14 @@ end
 
     # No index -> Vector, one per cm_param_set, in order.
     uq_all = quantifyUncertainty(method, prob, result)
-    @test uq_all isa Vector{<:ProfileLikelihoodResult}
+    @test uq_all isa Vector{ProfileLikelihoodResult{Float64}}
+    @test uq_all isa ProfileLikelihoodCollection
     @test length(uq_all) == n_ps
     @test all(u -> u.method === method, uq_all)
+    @test cmParamSetIndices(uq_all) == 1:n_ps
+    @test fittedParameters(uq_all) == result.parameters
+    @test cmParamSetIndices(uq_all[[3, 1]]) == [3, 1]
+    @test cmParamSetIndices(view(uq_all, 2:3)) == [2, 3]   # any AbstractVector of results
 
     # Explicit single index -> bare ProfileLikelihoodResult, matching the corresponding entry above.
     uq_2 = quantifyUncertainty(method, prob, result, 2)
@@ -582,7 +598,9 @@ end
 
     # Explicit subset/order -> Vector, respecting the requested order.
     uq_subset = quantifyUncertainty(method, prob, result, [3, 1])
+    @test uq_subset isa ProfileLikelihoodCollection
     @test length(uq_subset) == 2
+    @test cmParamSetIndices(uq_subset) == [3, 1]
     @test uq_subset[1].profiles[1].profile_values == uq_all[3].profiles[1].profile_values
     @test uq_subset[2].profiles[1].profile_values == uq_all[1].profiles[1].profile_values
 
@@ -611,21 +629,26 @@ end
     # No index -> equivalent to fitting internally, then calling the fitResult-taking method.
     uq_all      = quantifyUncertainty(method, prob)
     uq_all_ref  = quantifyUncertainty(method, prob, fitResult)
-    @test uq_all isa Vector{<:ProfileLikelihoodResult}
+    @test uq_all isa ProfileLikelihoodCollection
     @test length(uq_all) == n_ps
     for i in 1:n_ps
         @test uq_all[i].profiles[1].profile_values ≈ uq_all_ref[i].profiles[1].profile_values
         @test uq_all[i].profiles[1].log_likelihoods ≈ uq_all_ref[i].profiles[1].log_likelihoods
     end
-    @test uq_all[1].fit_result.parameters ≈ fitResult.parameters
+    @test fittedParameters(uq_all) ≈ fitResult.parameters
+    @test [u.log_likelihood for u in uq_all] ≈ -fitResult.errors
 
     # Explicit single index -> bare ProfileLikelihoodResult, matching the no-fitResult all-cm_param_sets call.
     uq_2 = quantifyUncertainty(method, prob, 2)
     @test uq_2 isa ProfileLikelihoodResult
     @test uq_2.profiles[1].profile_values ≈ uq_all[2].profiles[1].profile_values
+    @test uq_2.cm_param_set_index == 2
+    @test uq_2.parameters ≈ fitResult.parameters[2, :]
+    @test uq_2.initial_parameters == fitResult.initial_parameters[2, :]
 
     # Explicit subset/order -> Vector, respecting the requested order.
     uq_subset = quantifyUncertainty(method, prob, [3, 1])
+    @test cmParamSetIndices(uq_subset) == [3, 1]
     @test length(uq_subset) == 2
     @test uq_subset[1].profiles[1].profile_values ≈ uq_all[3].profiles[1].profile_values
     @test uq_subset[2].profiles[1].profile_values ≈ uq_all[1].profiles[1].profile_values
@@ -871,7 +894,7 @@ end
         ProfileCurve(i, name, pv, -(pv .- 0.6) .^ 2, zeros(9, 2), lo, hi, -0.02, 0.0)
     pc_both  = curve(1, "r", 0.45, 0.75)       # 5 series
     pc_upper = curve(2, "K", nothing, 0.75)    # 4 series: the lower CI side is open
-    uq       = ProfileLikelihoodResult([pc_both, pc_upper], fit1, t, ProfileLikelihood())
+    uq       = ProfileLikelihoodResult(1, [0.6, 4.0], [0.5, 5.0], 0.0, true, prior, [pc_both, pc_upper], t, ProfileLikelihood())
     samples  = SampledPredictions(rand(MersenneTwister(2), 2, 20),
                                   rand(MersenneTwister(1), length(t), 2, 20), t)
 
