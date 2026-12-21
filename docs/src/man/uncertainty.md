@@ -30,10 +30,9 @@ nothing # hide
     `converged`), the `prior`, one [`ProfileCurve`](@ref) per SM parameter in `profiles` (in the
     order of the prior's names), and the settings used in `method`.
 
-    Several results come back as a `Vector` of them. In a signature,
-    [`ProfileLikelihoodCollection`](@ref) is shorthand for any vector of results. The no-index
-    form always returns a vector, also when the data hold a single CM parameter set; this is
-    the form whose result SmoreFit.jl and SmoreGSA.jl take. Results are in the order of the data, or of the indices
+    Several results come back as a `Vector` of them. The no-index form always returns a
+    vector, also when the data hold a single CM parameter set; this is the form whose result
+    SmoreFit.jl and SmoreGSA.jl take. Results are in the order of the data, or of the indices
     you gave, so position `k` is CM parameter set `k` only when every set was profiled.
     [`cmParamSetIndices`](@ref) lists the set of each position, and [`fittedParameters`](@ref)
     stacks the fitted values into a matrix, one row per position.

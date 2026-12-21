@@ -13,7 +13,7 @@ This is the step after [`fitSurrogate`](@ref). Its results go to
 The three forms differ in which CM parameter sets they treat and in what they return:
 - no index — every CM parameter set of `problem.data`. Returns a `Vector` with one
   [`ProfileLikelihoodResult`](@ref) per CM parameter set, in the order of the data, also when
-  there is only one CM parameter set (a [`ProfileLikelihoodCollection`](@ref))
+  there is only one CM parameter set
 - `cm_param_set_index::Integer` — one CM parameter set. Returns a single
   `ProfileLikelihoodResult`, not a vector
 - `cm_param_set_indices::AbstractVector{<:Integer}` — the listed CM parameter sets, in the

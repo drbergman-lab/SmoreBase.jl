@@ -128,7 +128,7 @@ What [`quantifyUncertainty`](@ref) returns for one CM parameter set with the
 one profile and confidence interval (CI) per SM parameter around them.
 
 A result stands alone: it holds the fit of its own CM parameter set, not the fit of the others.
-Several results come back together as a `Vector` (see [`ProfileLikelihoodCollection`](@ref)).
+Several results come back together as a `Vector`.
 
 # Fields
 - `cm_param_set_index` — which CM parameter set of the data this result is for
@@ -189,18 +189,9 @@ end
 """
     ProfileLikelihoodCollection
 
-Shorthand for `AbstractVector{<:ProfileLikelihoodResult}`: any vector of
-[`ProfileLikelihoodResult`](@ref)s, such as the `Vector` that [`quantifyUncertainty`](@ref)
-returns for several CM parameter sets. Use it to shorten signatures:
-`f(uq::ProfileLikelihoodCollection)` accepts what `quantifyUncertainty` returns.
-
-It is an alias, not a type of its own: a `Vector{ProfileLikelihoodResult{Float64}}` already is
-one. It is written with `<:` because Julia's `Vector{ProfileLikelihoodResult}` would not accept a
-`Vector{ProfileLikelihoodResult{Float64}}`.
-
-Position `k` of such a vector is the `k`-th CM parameter set asked for, which is CM parameter set
-`k` when every set was profiled; each element's `cm_param_set_index` says which set it is, and
-[`cmParamSetIndices`](@ref) lists them all.
+Shorthand for `AbstractVector{<:ProfileLikelihoodResult}`, to shorten signatures:
+`f(uq::ProfileLikelihoodCollection)` accepts what [`quantifyUncertainty`](@ref) returns for
+several CM parameter sets.
 
 # Example
 ```jldoctest
@@ -208,35 +199,24 @@ julia> logistic(t, p, condition) = reshape(p[2] ./ (1 .+ (p[2] / 0.01 - 1) .* ex
 
 julia> t = collect(0.0:5.0:50.0);
 
-julia> data = CMData(mean = hcat(logistic(t, [0.4, 4.0], "c1"), logistic(t, [0.6, 4.0], "c1")),
-                     sd = fill(0.05, length(t), 2), times = t, cm_param_sets = 2);
+julia> data = CMData(mean = vec(logistic(t, [0.6, 4.0], "c1")), sd = fill(0.05, length(t)), times = t);
 
-julia> prior = ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]);
+julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data,
+                              ParameterPrior([0.01, 0.5], [2.0, 10.0]; names = ["r", "K"]));
 
-julia> problem = SMFitProblem(CustomSurrogateModel(fn = logistic), data, prior);
-
-julia> uq = quantifyUncertainty(ProfileLikelihood(n_points = 21), problem, [2, 1]);
-
-julia> uq isa ProfileLikelihoodCollection, uq isa Vector, length(uq)
-(true, true, 2)
-
-julia> cmParamSetIndices(uq)
-2-element Vector{Int64}:
- 2
- 1
-
-julia> round.(fittedParameters(uq); digits = 2)   # one row per element, in the order of uq
-2×2 Matrix{Float64}:
- 0.6  4.0
- 0.4  4.0
+julia> quantifyUncertainty(ProfileLikelihood(n_points = 11), problem) isa ProfileLikelihoodCollection
+true
 ```
 """
+# `<:` because `Vector{ProfileLikelihoodResult}` would not accept a
+# `Vector{ProfileLikelihoodResult{Float64}}`, which is what quantifyUncertainty returns.
 const ProfileLikelihoodCollection = AbstractVector{<:ProfileLikelihoodResult}
 
 """
     cmParamSetIndices(uq::ProfileLikelihoodCollection) -> Vector{Int}
 
-The CM parameter set of each element of `uq`, in the order of `uq`.
+The CM parameter set of each element of `uq`, in the order of `uq`. Position `k` is CM
+parameter set `k` only when every set was profiled.
 
 # Example
 ```jldoctest
