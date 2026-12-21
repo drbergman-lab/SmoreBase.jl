@@ -186,6 +186,8 @@ function Base.show(io::IO, r::ProfileLikelihoodResult)
           length(r.profiles), " profiles)")
 end
 
+# `<:` because `Vector{ProfileLikelihoodResult}` would not accept a
+# `Vector{ProfileLikelihoodResult{Float64}}`, which is what quantifyUncertainty returns.
 """
     ProfileLikelihoodCollection
 
@@ -208,8 +210,6 @@ julia> quantifyUncertainty(ProfileLikelihood(n_points = 11), problem) isa Profil
 true
 ```
 """
-# `<:` because `Vector{ProfileLikelihoodResult}` would not accept a
-# `Vector{ProfileLikelihoodResult{Float64}}`, which is what quantifyUncertainty returns.
 const ProfileLikelihoodCollection = AbstractVector{<:ProfileLikelihoodResult}
 
 """
